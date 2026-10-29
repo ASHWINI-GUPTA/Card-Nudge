@@ -148,5 +148,55 @@ void main() {
 
       verify(() => mockCreditCardNotifier.markArchive('card_1')).called(1);
     });
+
+    testWidgets('auto updates billing and due dates when card updates in creditCardProvider', (WidgetTester tester) async {
+      final initialCard = CreditCardModel(
+        id: 'card_1',
+        userId: 'user_1',
+        name: 'Test Card',
+        bankId: 'bank_1',
+        last4Digits: '1234',
+        billingDate: DateTime(2026, 10, 10),
+        dueDate: DateTime(2026, 10, 30),
+        cardType: CardType.Visa,
+        creditLimit: 50000.0,
+      );
+
+      final updatedCard = initialCard.copyWith(
+        billingDate: DateTime(2026, 11, 10),
+        dueDate: DateTime(2026, 11, 30),
+      );
+
+      final notifier = MockCreditCardNotifier(initialCards: [initialCard]);
+
+      await tester.pumpWidget(createTestApp(
+        CardDetailsScreen(card: initialCard),
+        overrides: [
+          paymentProvider.overrideWith(() => MockPaymentNotifier(initialPayments: [])),
+          creditCardProvider.overrideWith(() => notifier),
+          userProvider.overrideWith((ref) => mockUserNotifier),
+          bankProvider.overrideWith(() => MockBankNotifier()),
+          settingsProvider.overrideWith((ref) => MockSettingsNotifier(SettingsModel(userId: 'user_1'))),
+        ],
+      ));
+
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // Initial dates should be visible
+      expect(find.text('Oct 10, 2026'), findsWidgets);
+      expect(find.text('Oct 30, 2026'), findsWidgets);
+
+      // Simulate creditCardProvider updating with updatedCard
+      notifier.state = AsyncValue.data([updatedCard]);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // New advanced billing and due dates should be visible immediately
+      expect(find.text('Nov 10, 2026'), findsWidgets);
+      expect(find.text('Nov 30, 2026'), findsWidgets);
+    });
   });
 }

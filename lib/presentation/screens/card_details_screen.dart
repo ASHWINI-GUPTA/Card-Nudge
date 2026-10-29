@@ -27,12 +27,19 @@ class CardDetailsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final paymentsAsync = ref.watch(paymentProvider);
+    final cardsAsync = ref.watch(creditCardProvider);
+
+    // Watch creditCardProvider so Billing & Due dates update reactively when payment is made
+    final currentCard = cardsAsync.valueOrNull
+            ?.where((c) => c.id == card.id)
+            .firstOrNull ??
+        card;
 
     return Scaffold(
       appBar: AppBar(
         title: Semantics(
           label: context.l10n.cardDetailsTitle,
-          child: Text(card.name, style: theme.textTheme.titleLarge),
+          child: Text(currentCard.name, style: theme.textTheme.titleLarge),
         ),
         actions: [
           IconButton(
@@ -44,7 +51,7 @@ class CardDetailsScreen extends ConsumerWidget {
             onPressed:
                 () => NavigationService.navigateTo(
                   context,
-                  BenefitsSummaryScreen(card: card),
+                  BenefitsSummaryScreen(card: currentCard),
                 ),
           ),
           PopupMenuButton<String>(
@@ -77,12 +84,12 @@ class CardDetailsScreen extends ConsumerWidget {
                     ),
                   ),
                   PopupMenuItem(
-                    value: card.isArchived ? 'unarchive' : 'archive',
+                    value: currentCard.isArchived ? 'unarchive' : 'archive',
                     child: Row(
                       children: [
-                        Icon(card.isArchived ? Icons.unarchive : Icons.archive, color: theme.colorScheme.secondary),
+                        Icon(currentCard.isArchived ? Icons.unarchive : Icons.archive, color: theme.colorScheme.secondary),
                         const SizedBox(width: 12),
-                        Text(card.isArchived ? context.l10n.buttonUnarchive : context.l10n.archiveCard),
+                        Text(currentCard.isArchived ? context.l10n.buttonUnarchive : context.l10n.archiveCard),
                       ],
                     ),
                   ),
@@ -100,7 +107,7 @@ class CardDetailsScreen extends ConsumerWidget {
                     ),
                   ),
                 ],
-            onSelected: (value) => _handleMenuAction(context, ref, value),
+            onSelected: (value) => _handleMenuAction(context, ref, value, currentCard),
           ),
         ],
       ),
@@ -110,7 +117,7 @@ class CardDetailsScreen extends ConsumerWidget {
           onPressed:
               () => NavigationService.showBottomSheet(
                 context: context,
-                builder: (context) => PaymentDueEntryBottomSheet(card: card),
+                builder: (context) => PaymentDueEntryBottomSheet(card: currentCard),
               ),
           icon: const Icon(Icons.add),
           label: Text(context.l10n.addDueButton),
@@ -121,9 +128,9 @@ class CardDetailsScreen extends ConsumerWidget {
         data: (payments) {
           // AG TODO: Update to supporting one upcoming payment per card.
           final upcoming =
-              payments.where((p) => p.cardId == card.id && !p.isPaid).toList();
+              payments.where((p) => p.cardId == currentCard.id && !p.isPaid).toList();
           final history =
-              payments.where((p) => p.cardId == card.id && p.isPaid).toList();
+              payments.where((p) => p.cardId == currentCard.id && p.isPaid).toList();
 
           return RefreshIndicator(
             onRefresh: () async {
@@ -134,12 +141,12 @@ class CardDetailsScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               children: [
                 Semantics(
-                  label: '${context.l10n.cardLabel}: ${card.name}',
-                  child: CreditCardDetailsListTile(cardId: card.id),
+                  label: '${context.l10n.cardLabel}: ${currentCard.name}',
+                  child: CreditCardDetailsListTile(cardId: currentCard.id),
                 ),
 
                 const SizedBox(height: 18),
-                buildBillingDueInfoBox(context, ref, card),
+                buildBillingDueInfoBox(context, ref, currentCard),
                 const SizedBox(height: 18),
 
                 Row(
@@ -162,7 +169,7 @@ class CardDetailsScreen extends ConsumerWidget {
                             context: context,
                             builder:
                                 (context) => PaymentDueEntryBottomSheet(
-                                  card: card,
+                                  card: currentCard,
                                   payment: upcoming.first,
                                 ),
                           );
@@ -188,8 +195,8 @@ class CardDetailsScreen extends ConsumerWidget {
                     builder: (context) {
                       String message;
                       final now = DateTime.now();
-                      if (card.billingDate.isAfter(now)) {
-                        final daysUntilBilling = card.billingDate
+                      if (currentCard.billingDate.isAfter(now)) {
+                        final daysUntilBilling = currentCard.billingDate
                             .differenceInDaysCeil(now);
                         message = context.l10n.nextBillingDateMessage(
                           daysUntilBilling,
@@ -232,8 +239,8 @@ class CardDetailsScreen extends ConsumerWidget {
                             builder:
                                 (context) => PaymentHistoryBottomSheet(
                                   payment: upcoming.first,
-                                  card: card,
-                                  isAutoDebit: card.isAutoDebitEnabled,
+                                  card: currentCard,
+                                  isAutoDebit: currentCard.isAutoDebitEnabled,
                                 ),
                           ),
                       child: PaymentSummaryDisplayCard(payment: upcoming.first),
@@ -332,6 +339,7 @@ class CardDetailsScreen extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     String value,
+    CreditCardModel currentCard,
   ) async {
     final user = ref.watch(userProvider)!;
 
@@ -339,27 +347,27 @@ class CardDetailsScreen extends ConsumerWidget {
       case 'emi':
         NavigationService.navigateTo(
           context,
-          EmiCalculatorScreen(initialCardId: card.id),
+          EmiCalculatorScreen(initialCardId: currentCard.id),
         );
         break;
       case 'edit':
         NavigationService.navigateTo(
           context,
-          CreditCardFormScreen(card: card, user: user),
+          CreditCardFormScreen(card: currentCard, user: user),
         );
         break;
       case 'delete':
-        _showDeleteConfirmation(context, ref);
+        _showDeleteConfirmation(context, ref, currentCard);
         break;
       case 'archive':
-        await ref.read(creditCardProvider.notifier).markArchive(card.id);
+        await ref.read(creditCardProvider.notifier).markArchive(currentCard.id);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(context.l10n.cardArchivedSuccess)),
         );
         NavigationService.pop(context);
         break;
       case 'unarchive':
-        await ref.read(creditCardProvider.notifier).markUnarchive(card.id);
+        await ref.read(creditCardProvider.notifier).markUnarchive(currentCard.id);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(context.l10n.cardUnarchivedSuccess)),
         );
@@ -368,7 +376,11 @@ class CardDetailsScreen extends ConsumerWidget {
     }
   }
 
-  void _showDeleteConfirmation(BuildContext context, WidgetRef ref) {
+  void _showDeleteConfirmation(
+    BuildContext context,
+    WidgetRef ref,
+    CreditCardModel currentCard,
+  ) {
     showDialog(
       context: context,
       builder:
@@ -396,7 +408,7 @@ class CardDetailsScreen extends ConsumerWidget {
                     );
                     NavigationService.pop(context); // Close dialog
                     NavigationService.pop(context); // Return to CardListScreen
-                    await ref.read(creditCardProvider.notifier).delete(card.id);
+                    await ref.read(creditCardProvider.notifier).delete(currentCard.id);
                   } catch (e) {
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(

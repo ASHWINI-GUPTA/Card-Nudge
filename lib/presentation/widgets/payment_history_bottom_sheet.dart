@@ -221,14 +221,19 @@ class _PaymentHistoryBottomSheetState
           .read(paymentProvider.notifier)
           .markAsPaid(widget.payment.id, amount, paymentDate: paymentDate);
 
-      if (wasUnpaid && amount >= widget.payment.statementAmount) {
+      if (wasUnpaid &&
+          (amount >= widget.payment.dueAmount ||
+              (widget.payment.paidAmount + amount) >=
+                  widget.payment.statementAmount)) {
         final cardBox = ref.read(creditCardBoxProvider);
-        final card = cardBox.values.firstWhere(
+        final card = cardBox.values.where(
           (c) => c.id == widget.payment.cardId,
-        );
+        ).firstOrNull;
 
-        final updatedCard = card.advanceToNextCycle();
-        await ref.read(creditCardProvider.notifier).save(updatedCard);
+        if (card != null) {
+          final updatedCard = card.advanceToNextCycle();
+          await ref.read(creditCardProvider.notifier).save(updatedCard);
+        }
       }
 
       if (context.mounted) {
