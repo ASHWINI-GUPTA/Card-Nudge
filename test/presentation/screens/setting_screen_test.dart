@@ -12,7 +12,6 @@ import 'package:card_nudge/providers/credit_card_summary_provider.dart';
 import 'package:card_nudge/services/sync_service.dart';
 import 'package:card_nudge/data/hive/models/user_model.dart';
 import 'package:card_nudge/data/hive/models/settings_model.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../helpers/test_utilities.dart';
 import '../../helpers/mock_providers.dart';
 
@@ -32,7 +31,7 @@ void main() {
 
     setUp(() {
       user = UserModel(id: 'user_1', email: 'test@example.com', firstName: 'John', lastName: 'Doe');
-      settings = SettingsModel(userId: 'user_1');
+      settings = SettingsModel(userId: 'user_1', utilizationAlertThreshold: 30);
       
       mockUserNotifier = MockUserNotifier(user);
       mockSettingsNotifier = MockSettingsNotifier(settings);
@@ -68,6 +67,7 @@ void main() {
       expect(find.text('John Doe'), findsOneWidget);
       expect(find.text('test@example.com'), findsOneWidget);
       expect(find.byIcon(Icons.logout), findsOneWidget);
+      expect(find.text('Cloud Connected'), findsOneWidget);
     });
 
     testWidgets('calls signOut when logout is pressed', (WidgetTester tester) async {
@@ -86,6 +86,65 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       verify(() => mockSupabaseService.signOut()).called(1);
+    });
+
+    testWidgets('renders theme segmented button and utilization threshold', (WidgetTester tester) async {
+      await tester.pumpWidget(createTestApp(
+        const SettingsScreen(),
+        overrides: [
+          userProvider.overrideWith((ref) => mockUserNotifier),
+          settingsProvider.overrideWith((ref) => mockSettingsNotifier),
+          supabaseServiceProvider.overrideWithValue(mockSupabaseService),
+        ],
+      ));
+
+      await tester.pump();
+      expect(find.text('System'), findsOneWidget);
+      expect(find.text('Light'), findsOneWidget);
+      expect(find.text('Dark'), findsOneWidget);
+      expect(find.text('Utilization Threshold'), findsOneWidget);
+      expect(find.text('30% Recommended'), findsOneWidget);
+    });
+
+    testWidgets('calls updateTheme when theme segment tapped', (WidgetTester tester) async {
+      when(() => mockSettingsNotifier.updateTheme(ThemeMode.dark)).thenAnswer((_) async {});
+
+      await tester.pumpWidget(createTestApp(
+        const SettingsScreen(),
+        overrides: [
+          userProvider.overrideWith((ref) => mockUserNotifier),
+          settingsProvider.overrideWith((ref) => mockSettingsNotifier),
+          supabaseServiceProvider.overrideWithValue(mockSupabaseService),
+        ],
+      ));
+
+      await tester.pump();
+      await tester.tap(find.text('Dark'));
+      await tester.pump();
+
+      verify(() => mockSettingsNotifier.updateTheme(ThemeMode.dark)).called(1);
+    });
+
+    testWidgets('calls updateUtilizationAlertThreshold when preset chip tapped', (WidgetTester tester) async {
+      when(() => mockSettingsNotifier.updateUtilizationAlertThreshold(50)).thenAnswer((_) async {});
+
+      await tester.pumpWidget(createTestApp(
+        const SettingsScreen(),
+        overrides: [
+          userProvider.overrideWith((ref) => mockUserNotifier),
+          settingsProvider.overrideWith((ref) => mockSettingsNotifier),
+          supabaseServiceProvider.overrideWithValue(mockSupabaseService),
+        ],
+      ));
+
+      await tester.pump();
+      final chip50 = find.text('50%');
+      await tester.scrollUntilVisible(chip50, 100);
+      await tester.pump();
+      await tester.tap(chip50);
+      await tester.pump();
+
+      verify(() => mockSettingsNotifier.updateUtilizationAlertThreshold(50)).called(1);
     });
 
     testWidgets('calls clear data successfully', (WidgetTester tester) async {

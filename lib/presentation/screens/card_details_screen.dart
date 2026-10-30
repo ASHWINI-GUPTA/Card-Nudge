@@ -30,9 +30,8 @@ class CardDetailsScreen extends ConsumerWidget {
     final cardsAsync = ref.watch(creditCardProvider);
 
     // Watch creditCardProvider so Billing & Due dates update reactively when payment is made
-    final currentCard = cardsAsync.valueOrNull
-            ?.where((c) => c.id == card.id)
-            .firstOrNull ??
+    final currentCard =
+        cardsAsync.valueOrNull?.where((c) => c.id == card.id).firstOrNull ??
         card;
 
     return Scaffold(
@@ -67,7 +66,10 @@ class CardDetailsScreen extends ConsumerWidget {
                     value: 'emi',
                     child: Row(
                       children: [
-                        Icon(Icons.calculate_outlined, color: theme.colorScheme.primary),
+                        Icon(
+                          Icons.calculate_outlined,
+                          color: theme.colorScheme.primary,
+                        ),
                         const SizedBox(width: 12),
                         const Text('EMI Calculator'),
                       ],
@@ -87,9 +89,18 @@ class CardDetailsScreen extends ConsumerWidget {
                     value: currentCard.isArchived ? 'unarchive' : 'archive',
                     child: Row(
                       children: [
-                        Icon(currentCard.isArchived ? Icons.unarchive : Icons.archive, color: theme.colorScheme.secondary),
+                        Icon(
+                          currentCard.isArchived
+                              ? Icons.unarchive
+                              : Icons.archive,
+                          color: theme.colorScheme.secondary,
+                        ),
                         const SizedBox(width: 12),
-                        Text(currentCard.isArchived ? context.l10n.buttonUnarchive : context.l10n.archiveCard),
+                        Text(
+                          currentCard.isArchived
+                              ? context.l10n.buttonUnarchive
+                              : context.l10n.archiveCard,
+                        ),
                       ],
                     ),
                   ),
@@ -107,7 +118,8 @@ class CardDetailsScreen extends ConsumerWidget {
                     ),
                   ),
                 ],
-            onSelected: (value) => _handleMenuAction(context, ref, value, currentCard),
+            onSelected:
+                (value) => _handleMenuAction(context, ref, value, currentCard),
           ),
         ],
       ),
@@ -117,7 +129,8 @@ class CardDetailsScreen extends ConsumerWidget {
           onPressed:
               () => NavigationService.showBottomSheet(
                 context: context,
-                builder: (context) => PaymentDueEntryBottomSheet(card: currentCard),
+                builder:
+                    (context) => PaymentDueEntryBottomSheet(card: currentCard),
               ),
           icon: const Icon(Icons.add),
           label: Text(context.l10n.addDueButton),
@@ -128,9 +141,13 @@ class CardDetailsScreen extends ConsumerWidget {
         data: (payments) {
           // AG TODO: Update to supporting one upcoming payment per card.
           final upcoming =
-              payments.where((p) => p.cardId == currentCard.id && !p.isPaid).toList();
+              payments
+                  .where((p) => p.cardId == currentCard.id && !p.isPaid)
+                  .toList();
           final history =
-              payments.where((p) => p.cardId == currentCard.id && p.isPaid).toList();
+              payments
+                  .where((p) => p.cardId == currentCard.id && p.isPaid)
+                  .toList();
 
           return RefreshIndicator(
             onRefresh: () async {
@@ -314,12 +331,11 @@ class CardDetailsScreen extends ConsumerWidget {
   }
 
   ListView _listPayment(List<PaymentModel> paymentHistory) {
-    final sortedHistory = [...paymentHistory]
-      ..sort((a, b) {
-        final dateA = a.paymentDate ?? a.dueDate;
-        final dateB = b.paymentDate ?? b.dueDate;
-        return dateB.compareTo(dateA);
-      });
+    final sortedHistory = [...paymentHistory]..sort((a, b) {
+      final dateA = a.paymentDate ?? a.dueDate;
+      final dateB = b.paymentDate ?? b.dueDate;
+      return dateB.compareTo(dateA);
+    });
     return ListView.separated(
       physics: const NeverScrollableScrollPhysics(),
       shrinkWrap: true,
@@ -367,7 +383,9 @@ class CardDetailsScreen extends ConsumerWidget {
         NavigationService.pop(context);
         break;
       case 'unarchive':
-        await ref.read(creditCardProvider.notifier).markUnarchive(currentCard.id);
+        await ref
+            .read(creditCardProvider.notifier)
+            .markUnarchive(currentCard.id);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(context.l10n.cardUnarchivedSuccess)),
         );
@@ -408,7 +426,9 @@ class CardDetailsScreen extends ConsumerWidget {
                     );
                     NavigationService.pop(context); // Close dialog
                     NavigationService.pop(context); // Return to CardListScreen
-                    await ref.read(creditCardProvider.notifier).delete(currentCard.id);
+                    await ref
+                        .read(creditCardProvider.notifier)
+                        .delete(currentCard.id);
                   } catch (e) {
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -467,7 +487,11 @@ class CardDetailsScreen extends ConsumerWidget {
                   } catch (e) {
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(context.l10n.deletePaymentError(e.toString()))),
+                      SnackBar(
+                        content: Text(
+                          context.l10n.deletePaymentError(e.toString()),
+                        ),
+                      ),
                     );
                   }
                 },

@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../data/enums/currency.dart';
 import '../../data/enums/language.dart';
 import '../../data/enums/sync_status.dart';
+import '../../data/hive/models/settings_model.dart';
 import '../../services/navigation_service.dart';
 import '../providers/credit_card_provider.dart';
 import '../providers/payment_provider.dart';
@@ -21,419 +22,1191 @@ import 'emi_calculator_screen.dart';
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  static const _heightBetweenSection = 10.0;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final settings = ref.watch(settingsProvider);
+    final syncStatus = ref.watch(syncStatusProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.l10n.settingsScreenTitle),
-        backgroundColor: theme.colorScheme.primary,
-        foregroundColor: theme.colorScheme.onPrimary,
+        title: Text(
+          context.l10n.settingsScreenTitle,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: theme.colorScheme.surface,
+        foregroundColor: theme.colorScheme.onSurface,
+        elevation: 0,
+        scrolledUnderElevation: 1,
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(2),
           child: DataSynchronizationProgressBar(),
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Consumer(
-                builder: (context, ref, child) {
-                  final user = ref.watch(userProvider);
-                  final theme = Theme.of(context);
-                  final name =
-                      user != null
-                          ? '${user.firstName} ${user.lastName}'.trim()
-                          : 'User';
-                  final email = user?.email ?? '';
+            // 1. Account Profile Hero Card
+            _buildAccountCard(context, ref),
 
-                  return ListTile(
-                    contentPadding: const EdgeInsets.fromLTRB(16, 16, 4, 16),
-                    leading: CircleAvatar(
-                      backgroundImage:
-                          user?.avatarLink != null
-                              ? NetworkImage(user!.avatarLink!)
-                              : null,
-                      child:
-                          user?.avatarLink == null
-                              ? Text(() {
-                                final parts = name.trim().split(' ');
-                                if (parts.length >= 2) {
-                                  return (parts[0][0] + parts[1][0])
-                                      .toUpperCase();
-                                } else if (parts.isNotEmpty &&
-                                    parts[0].isNotEmpty) {
-                                  return parts[0][0].toUpperCase();
-                                }
-                                return '?';
-                              }())
-                              : null,
-                    ),
-                    title: Text(name, style: theme.textTheme.titleMedium),
-                    subtitle: Text(email),
-                    trailing: Semantics(
-                      label: context.l10n.logout,
-                      child: IconButton(
-                        tooltip: context.l10n.logout,
-                        icon: Icon(
-                          Icons.logout,
-                          color: theme.colorScheme.error,
-                        ),
-                        onPressed: () async {
-                          await ref.read(supabaseServiceProvider).signOut();
-                          NavigationService.goToRoute(context, '/auth');
-                        },
+            // 2. Preferences (Theme, Currency, Language)
+            _buildSectionHeader(
+              context,
+              'Preferences',
+              icon: Icons.tune_rounded,
+            ),
+            _buildGroupCard(
+              context: context,
+              children: [
+                _buildThemeSelector(context, ref, settings),
+                _buildDivider(theme),
+                _buildCurrencyTile(context, ref, settings),
+                _buildDivider(theme),
+                _buildLanguageTile(context, ref, settings),
+              ],
+            ),
+
+            // 3. Credit Health & Alerts
+            _buildSectionHeader(
+              context,
+              'Credit Health & Alerts',
+              icon: Icons.shield_outlined,
+            ),
+            _buildGroupCard(
+              context: context,
+              children: [
+                _buildUtilizationThresholdCard(context, ref, settings),
+                _buildDivider(theme),
+                _buildPaymentRemindersTile(context, ref, settings),
+                _buildDivider(theme),
+                _buildReminderTimeTile(context, ref, settings),
+              ],
+            ),
+
+            // 4. Financial Tools
+            _buildSectionHeader(
+              context,
+              'Tools & Calculators',
+              icon: Icons.calculate_outlined,
+            ),
+            _buildGroupCard(
+              context: context,
+              children: [
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primaryContainer.withValues(
+                        alpha: 0.5,
                       ),
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: _heightBetweenSection),
-
-            // General Settings Section
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                children: [
-                  ListTile(
-                    title: Text(context.l10n.language),
-                    leading: Icon(
-                      Icons.language,
-                      color: theme.colorScheme.primary,
-                    ),
-                    trailing: Consumer(
-                      builder: (context, ref, child) {
-                        final settings = ref.watch(settingsProvider);
-                        return DropdownButton<Language>(
-                          value: settings.language,
-                          items:
-                              Language.values.map((lang) {
-                                return DropdownMenuItem(
-                                  value: lang,
-                                  child: Text(
-                                    lang == Language.English
-                                        ? context.l10n.english
-                                        : context.l10n.hindi,
-                                  ),
-                                );
-                              }).toList(),
-                          onChanged: (value) {
-                            if (value != null) {
-                              ref
-                                  .read(settingsProvider.notifier)
-                                  .updateLanguage(value);
-                            }
-                          },
-                        );
-                      },
-                    ),
-                  ),
-                  ListTile(
-                    title: Text(context.l10n.currency),
-                    leading: Icon(
-                      Icons.currency_rupee_rounded,
-                      color: theme.colorScheme.primary,
-                    ),
-                    trailing: Consumer(
-                      builder: (context, ref, child) {
-                        final settings = ref.watch(settingsProvider);
-                        return DropdownButton<Currency>(
-                          value: settings.currency,
-                          items:
-                              Currency.values.map((currency) {
-                                return DropdownMenuItem(
-                                  value: currency,
-                                  child: Text(
-                                    currency == Currency.INR
-                                        ? 'INR (₹)'
-                                        : 'USD (\$)',
-                                  ),
-                                );
-                              }).toList(),
-                          onChanged: (value) {
-                            if (value != null) {
-                              ref
-                                  .read(settingsProvider.notifier)
-                                  .updateCurrency(value);
-                            }
-                          },
-                        );
-                      },
-                    ),
-                  ),
-                  ListTile(
-                    title: Text(context.l10n.theme),
-                    leading: Icon(
-                      Icons.color_lens,
-                      color: theme.colorScheme.primary,
-                    ),
-                    trailing: Consumer(
-                      builder: (context, ref, child) {
-                        final settings = ref.watch(settingsProvider);
-                        return DropdownButton<ThemeMode>(
-                          value: settings.themeMode,
-                          items:
-                              ThemeMode.values.map((mode) {
-                                String text;
-                                switch (mode) {
-                                  case ThemeMode.light:
-                                    text = context.l10n.light;
-                                    break;
-                                  case ThemeMode.dark:
-                                    text = context.l10n.dark;
-                                    break;
-                                  case ThemeMode.system:
-                                    text = context.l10n.system;
-                                }
-                                return DropdownMenuItem(
-                                  value: mode,
-                                  child: Text(text),
-                                );
-                              }).toList(),
-                          onChanged: (value) {
-                            if (value != null) {
-                              ref
-                                  .read(settingsProvider.notifier)
-                                  .updateTheme(value);
-                            }
-                          },
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: _heightBetweenSection),
-            // Notifications Section
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                children: [
-                  SwitchListTile(
-                    title: Text(context.l10n.paymentReminders),
-                    value: settings.notificationsEnabled,
-                    onChanged: (value) {
-                      ref
-                          .read(settingsProvider.notifier)
-                          .updateNotifications(value);
-                    },
-                  ),
-                  ListTile(
-                    title: Text(context.l10n.reminderTime),
-                    leading: Icon(
-                      Icons.alarm,
-                      color: theme.colorScheme.primary,
-                    ),
-                    trailing: Text(
-                      settings.reminderTime.format(context),
-                      style: theme.textTheme.bodyLarge,
-                    ),
-                    onTap: () async {
-                      final time = await showTimePicker(
-                        context: context,
-                        initialTime: settings.reminderTime,
-                      );
-                      if (time != null) {
-                        ref
-                            .read(settingsProvider.notifier)
-                            .updateReminderTime(time);
-                      }
-                    },
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: _heightBetweenSection),
-            // Tools & Calculators Section
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: Icon(
+                    child: Icon(
                       Icons.calculate_outlined,
                       color: theme.colorScheme.primary,
                     ),
-                    title: const Text('EMI & No-Cost EMI Calculator'),
-                    subtitle: const Text('Calculate EMIs, true costs, & foreclosure'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {
-                      NavigationService.navigateTo(
-                        context,
-                        const EmiCalculatorScreen(),
-                      );
-                    },
                   ),
-                ],
-              ),
+                  title: const Text(
+                    'EMI & No-Cost EMI Calculator',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'Calculate EMIs, true costs, & foreclosure',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    NavigationService.navigateTo(
+                      context,
+                      const EmiCalculatorScreen(),
+                    );
+                  },
+                ),
+              ],
             ),
-            const SizedBox(height: _heightBetweenSection),
-            // Data Management Section
+
+            // 5. Data & Synchronization
+            _buildSectionHeader(
+              context,
+              'Data & Backup',
+              icon: Icons.cloud_outlined,
+            ),
+            _buildGroupCard(
+              context: context,
+              children: [
+                SwitchListTile(
+                  secondary: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primaryContainer.withValues(
+                        alpha: 0.5,
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.cloud_sync_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  title: Text(
+                    context.l10n.syncPreference,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(context.l10n.syncPreferenceSubtitle),
+                  value: settings.syncSettings,
+                  onChanged: (value) {
+                    ref
+                        .read(settingsProvider.notifier)
+                        .updateSyncPreference(value);
+                  },
+                ),
+                _buildDivider(theme),
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primaryContainer.withValues(
+                        alpha: 0.5,
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.sync,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  title: Text(
+                    context.l10n.syncData,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    syncStatus == SyncStatus.syncing
+                        ? context.l10n.syncDataInProgress
+                        : context.l10n.syncDataSubtitle,
+                  ),
+                  trailing: FilledButton.tonal(
+                    onPressed:
+                        syncStatus == SyncStatus.syncing
+                            ? null
+                            : () async {
+                              final syncService = ref.read(syncServiceProvider);
+                              if (await syncService.isOnline()) {
+                                ref.read(syncStatusProvider.notifier).state =
+                                    SyncStatus.syncing;
+                                try {
+                                  await syncService.syncData();
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          context.l10n.syncDataSuccess,
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                  ref.read(syncStatusProvider.notifier).state =
+                                      SyncStatus.idle;
+                                } catch (e) {
+                                  ref.read(syncStatusProvider.notifier).state =
+                                      SyncStatus.error;
+                                  if (context.mounted) {
+                                    NavigationService.goToRoute(
+                                      context,
+                                      '/error?message=Sync failed: $e',
+                                    );
+                                  }
+                                }
+                              }
+                            },
+                    child:
+                        syncStatus == SyncStatus.syncing
+                            ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                            : Text(context.l10n.syncData),
+                  ),
+                ),
+              ],
+            ),
+
+            // 6. Danger Zone
+            _buildSectionHeader(
+              context,
+              'Danger Zone',
+              icon: Icons.warning_amber_rounded,
+              color: theme.colorScheme.error,
+            ),
             Card(
-              elevation: 2,
+              elevation: 0,
+              color: theme.colorScheme.errorContainer.withValues(alpha: 0.12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
+                side: BorderSide(
+                  color: theme.colorScheme.error.withValues(alpha: 0.35),
+                ),
               ),
-              child: Column(
-                children: [
-                  SwitchListTile(
-                    title: Text(context.l10n.syncPreference),
-                    value: settings.syncSettings,
-                    subtitle: Text(context.l10n.syncPreferenceSubtitle),
-                    onChanged: (value) {
-                      ref
-                          .read(settingsProvider.notifier)
-                          .updateSyncPreference(value);
-                    },
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.sync),
-                    title: Text(
-                      context.l10n.syncData,
-                      style: TextStyle(color: theme.colorScheme.primary),
+              child: ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.errorContainer.withValues(
+                      alpha: 0.5,
                     ),
-                    onTap: () async {
-                      final syncService = ref.read(syncServiceProvider);
-                      if (await syncService.isOnline()) {
-                        ref.read(syncStatusProvider.notifier).state =
-                            SyncStatus.syncing;
-                        try {
-                          await syncService.syncData();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(context.l10n.syncDataSuccess),
-                            ),
-                          );
-                          ref.read(syncStatusProvider.notifier).state =
-                              SyncStatus.idle;
-                        } catch (e) {
-                          ref.read(syncStatusProvider.notifier).state =
-                              SyncStatus.error;
-                          // Error Screen
-                          NavigationService.goToRoute(
-                            context,
-                            '/error?message=Sync failed: $e',
-                          );
-                        }
-                      }
-                    },
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  ListTile(
-                    leading: Icon(
-                      Icons.cleaning_services,
-                      color: theme.colorScheme.error,
-                    ),
-                    title: Text(
-                      context.l10n.clearData,
-                      style: TextStyle(color: theme.colorScheme.error),
-                    ),
-                    onTap: () => _showClearDataDialog(context, ref),
+                  child: Icon(
+                    Icons.cleaning_services_outlined,
+                    color: theme.colorScheme.error,
                   ),
-                ],
+                ),
+                title: Text(
+                  context.l10n.clearData,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+                subtitle: Text(
+                  'Erase on-device cache and reset app data',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: theme.colorScheme.error.withValues(alpha: 0.8),
+                  ),
+                ),
+                trailing: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: theme.colorScheme.error,
+                    side: BorderSide(
+                      color: theme.colorScheme.error.withValues(alpha: 0.5),
+                    ),
+                  ),
+                  onPressed: () => _showClearDataDialog(context, ref),
+                  child: Text(context.l10n.clearButton),
+                ),
+                onTap: () => _showClearDataDialog(context, ref),
               ),
             ),
-            const SizedBox(height: _heightBetweenSection),
-            // About Section
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                children: [
-                  AppVersionInformationTile(),
-                  ListTile(
-                    leading: Icon(
-                      Icons.language,
-                      color: Theme.of(context).colorScheme.primary,
+
+            // 7. About & Community
+            _buildSectionHeader(
+              context,
+              'About & Support',
+              icon: Icons.info_outline,
+            ),
+            _buildGroupCard(
+              context: context,
+              children: [
+                AppVersionInformationTile(),
+                _buildDivider(theme),
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primaryContainer.withValues(
+                        alpha: 0.5,
+                      ),
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    title: Text(context.l10n.website),
-                    subtitle: const Text('https://nudge.fnlsg.in'),
-                    onTap: () {
-                      launchUrl(Uri.parse('https://nudge.fnlsg.in'));
-                    },
-                  ),
-                  ListTile(
-                    leading: Icon(
-                      Icons.email_outlined,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    title: Text(context.l10n.developerEmail),
-                    subtitle: const Text('ashwini@fnlsg.in'),
-                    onTap: () {
-                      launchUrl(
-                        Uri(scheme: 'mailto', path: 'ashwini@fnlsg.in'),
-                      );
-                    },
-                  ),
-                  ListTile(
-                    leading: Icon(
-                      Icons.description_outlined,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    title: Text(context.l10n.termsConditions),
-                    onTap: () {
-                      launchUrl(Uri.parse('https://nudge.fnlsg.in/terms'));
-                    },
-                  ),
-                  ListTile(
-                    leading: Icon(
-                      Icons.privacy_tip_outlined,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    title: Text(context.l10n.privacyPolicy),
-                    onTap: () {
-                      launchUrl(Uri.parse('https://nudge.fnlsg.in/privacy'));
-                    },
-                  ),
-                  ListTile(
-                    leading: Icon(
+                    child: Icon(
                       Icons.lightbulb_outline,
-                      color: Theme.of(context).colorScheme.primary,
+                      color: theme.colorScheme.primary,
                     ),
-                    title: Text(context.l10n.suggestFeature),
-                    subtitle: Text(context.l10n.suggestFeatureSubtitle),
-                    onTap: () async {
-                      final Uri emailLaunchUri = Uri(
-                        scheme: 'mailto',
-                        path: 'ashwini@fnlsg.in',
-                        queryParameters: {
-                          'subject':
-                              'Feature Suggestion for Credit Card Manager',
-                        },
-                      );
-                      await launchUrl(emailLaunchUri);
-                    },
                   ),
-                ],
-              ),
+                  title: Text(
+                    context.l10n.suggestFeature,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(context.l10n.suggestFeatureSubtitle),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    final Uri emailLaunchUri = Uri(
+                      scheme: 'mailto',
+                      path: 'ashwini@fnlsg.in',
+                      queryParameters: {
+                        'subject': 'Feature Suggestion for Credit Card Manager',
+                      },
+                    );
+                    await launchUrl(emailLaunchUri);
+                  },
+                ),
+                _buildDivider(theme),
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primaryContainer.withValues(
+                        alpha: 0.5,
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.public_rounded,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  title: Text(
+                    context.l10n.website,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('https://nudge.fnlsg.in'),
+                  trailing: const Icon(Icons.open_in_new, size: 18),
+                  onTap: () {
+                    launchUrl(Uri.parse('https://nudge.fnlsg.in'));
+                  },
+                ),
+                _buildDivider(theme),
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primaryContainer.withValues(
+                        alpha: 0.5,
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.email_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  title: Text(
+                    context.l10n.developerEmail,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('ashwini@fnlsg.in'),
+                  trailing: const Icon(Icons.open_in_new, size: 18),
+                  onTap: () {
+                    launchUrl(
+                      Uri(scheme: 'mailto', path: 'ashwini@fnlsg.in'),
+                    );
+                  },
+                ),
+                _buildDivider(theme),
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primaryContainer.withValues(
+                        alpha: 0.5,
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.description_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  title: Text(
+                    context.l10n.termsConditions,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    launchUrl(Uri.parse('https://nudge.fnlsg.in/terms'));
+                  },
+                ),
+                _buildDivider(theme),
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primaryContainer.withValues(
+                        alpha: 0.5,
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.privacy_tip_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  title: Text(
+                    context.l10n.privacyPolicy,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    launchUrl(Uri.parse('https://nudge.fnlsg.in/privacy'));
+                  },
+                ),
+              ],
             ),
-            const SizedBox(height: _heightBetweenSection),
+            const SizedBox(height: 24),
           ],
         ),
       ),
+    );
+  }
+
+  // ── Account Profile Hero Card ──────────────────────────────────────
+  Widget _buildAccountCard(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(userProvider);
+    final theme = Theme.of(context);
+    final isDemo = user?.id == 'demo-user';
+    final name =
+        user != null
+            ? '${user.firstName} ${user.lastName}'.trim()
+            : 'User';
+    final email = user?.email ?? '';
+
+    String initials = '?';
+    final parts = name.trim().split(' ');
+    if (parts.length >= 2 && parts[0].isNotEmpty && parts[1].isNotEmpty) {
+      initials = (parts[0][0] + parts[1][0]).toUpperCase();
+    } else if (parts.isNotEmpty && parts[0].isNotEmpty) {
+      initials = parts[0][0].toUpperCase();
+    }
+
+    return Card(
+      elevation: 0,
+      color: theme.colorScheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 28,
+              backgroundColor: theme.colorScheme.primaryContainer,
+              backgroundImage:
+                  user?.avatarLink != null
+                      ? NetworkImage(user!.avatarLink!)
+                      : null,
+              child:
+                  user?.avatarLink == null
+                      ? Text(
+                        initials,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.onPrimaryContainer,
+                        ),
+                      )
+                      : null,
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    name,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (email.isNotEmpty)
+                    Text(
+                      email,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color:
+                          isDemo
+                              ? Colors.cyan.withValues(alpha: 0.15)
+                              : Colors.green.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: isDemo ? Colors.cyan : Colors.green,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          isDemo ? 'Demo Mode' : 'Cloud Connected',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color:
+                                isDemo
+                                    ? Colors.cyan[800]
+                                    : Colors.green[800],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Semantics(
+              label: context.l10n.logout,
+              child: IconButton(
+                tooltip: context.l10n.logout,
+                icon: Icon(
+                  Icons.logout,
+                  color: theme.colorScheme.error,
+                ),
+                onPressed: () async {
+                  await ref.read(supabaseServiceProvider).signOut();
+                  if (context.mounted) {
+                    NavigationService.goToRoute(context, '/auth');
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Theme Selector (SegmentedButton) ──────────────────────────────
+  Widget _buildThemeSelector(
+    BuildContext context,
+    WidgetRef ref,
+    SettingsModel settings,
+  ) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.palette_outlined, size: 20, color: theme.colorScheme.primary),
+              const SizedBox(width: 8),
+              Text(
+                context.l10n.theme,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<ThemeMode>(
+              segments: [
+                ButtonSegment<ThemeMode>(
+                  value: ThemeMode.system,
+                  icon: const Icon(Icons.brightness_auto_outlined, size: 18),
+                  label: Text(context.l10n.system),
+                ),
+                ButtonSegment<ThemeMode>(
+                  value: ThemeMode.light,
+                  icon: const Icon(Icons.light_mode_outlined, size: 18),
+                  label: Text(context.l10n.light),
+                ),
+                ButtonSegment<ThemeMode>(
+                  value: ThemeMode.dark,
+                  icon: const Icon(Icons.dark_mode_outlined, size: 18),
+                  label: Text(context.l10n.dark),
+                ),
+              ],
+              selected: {settings.themeMode},
+              onSelectionChanged: (newSelection) {
+                if (newSelection.isNotEmpty) {
+                  ref
+                      .read(settingsProvider.notifier)
+                      .updateTheme(newSelection.first);
+                }
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Currency Tile ──────────────────────────────────────────────────
+  Widget _buildCurrencyTile(
+    BuildContext context,
+    WidgetRef ref,
+    SettingsModel settings,
+  ) {
+    final theme = Theme.of(context);
+    return ListTile(
+      leading: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(
+          Icons.currency_rupee_rounded,
+          color: theme.colorScheme.primary,
+        ),
+      ),
+      title: Text(
+        context.l10n.currency,
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      subtitle: const Text('Default currency for card limits & dues'),
+      trailing: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              settings.currency == Currency.INR ? 'INR (₹)' : 'USD (\$)',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Icon(
+              Icons.arrow_drop_down,
+              size: 20,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ],
+        ),
+      ),
+      onTap: () => _showCurrencyPicker(context, ref, settings.currency),
+    );
+  }
+
+  void _showCurrencyPicker(
+    BuildContext context,
+    WidgetRef ref,
+    Currency current,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        final theme = Theme.of(context);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 8,
+                  ),
+                  child: Text(
+                    context.l10n.currency,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                ...Currency.values.map((currency) {
+                  final isSelected = currency == current;
+                  return ListTile(
+                    leading: Container(
+                      width: 40,
+                      height: 40,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color:
+                            isSelected
+                                ? theme.colorScheme.primaryContainer
+                                : theme.colorScheme.surfaceContainerHighest,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        currency.symbol,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color:
+                              isSelected
+                                  ? theme.colorScheme.onPrimaryContainer
+                                  : theme.colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    title: Text(
+                      currency == Currency.INR
+                          ? 'Indian Rupee (INR)'
+                          : 'US Dollar (USD)',
+                      style: TextStyle(
+                        fontWeight:
+                            isSelected ? FontWeight.bold : FontWeight.normal,
+                      ),
+                    ),
+                    trailing:
+                        isSelected
+                            ? Icon(
+                              Icons.check_circle,
+                              color: theme.colorScheme.primary,
+                            )
+                            : null,
+                    onTap: () {
+                      ref
+                          .read(settingsProvider.notifier)
+                          .updateCurrency(currency);
+                      Navigator.pop(context);
+                    },
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // ── Language Tile ──────────────────────────────────────────────────
+  Widget _buildLanguageTile(
+    BuildContext context,
+    WidgetRef ref,
+    SettingsModel settings,
+  ) {
+    final theme = Theme.of(context);
+    return ListTile(
+      leading: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(Icons.language, color: theme.colorScheme.primary),
+      ),
+      title: Text(
+        context.l10n.language,
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      subtitle: const Text('Display language for menus and alerts'),
+      trailing: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              settings.language == Language.English
+                  ? context.l10n.english
+                  : context.l10n.hindi,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Icon(
+              Icons.arrow_drop_down,
+              size: 20,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ],
+        ),
+      ),
+      onTap: () => _showLanguagePicker(context, ref, settings.language),
+    );
+  }
+
+  void _showLanguagePicker(
+    BuildContext context,
+    WidgetRef ref,
+    Language current,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        final theme = Theme.of(context);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 8,
+                  ),
+                  child: Text(
+                    context.l10n.language,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                ...Language.values.map((lang) {
+                  final isSelected = lang == current;
+                  return ListTile(
+                    leading: Text(
+                      lang == Language.English ? '🇺🇸' : '🇮🇳',
+                      style: const TextStyle(fontSize: 24),
+                    ),
+                    title: Text(
+                      lang == Language.English
+                          ? context.l10n.english
+                          : context.l10n.hindi,
+                      style: TextStyle(
+                        fontWeight:
+                            isSelected ? FontWeight.bold : FontWeight.normal,
+                      ),
+                    ),
+                    trailing:
+                        isSelected
+                            ? Icon(
+                              Icons.check_circle,
+                              color: theme.colorScheme.primary,
+                            )
+                            : null,
+                    onTap: () {
+                      ref.read(settingsProvider.notifier).updateLanguage(lang);
+                      Navigator.pop(context);
+                    },
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // ── Credit Utilization Threshold Card (NEW) ────────────────────────
+  Widget _buildUtilizationThresholdCard(
+    BuildContext context,
+    WidgetRef ref,
+    SettingsModel settings,
+  ) {
+    final theme = Theme.of(context);
+    final threshold = settings.utilizationAlertThreshold ?? 30;
+
+    Color badgeColor;
+    String badgeText;
+    if (threshold <= 30) {
+      badgeColor = Colors.green;
+      badgeText = '$threshold% Recommended';
+    } else if (threshold <= 50) {
+      badgeColor = Colors.orange;
+      badgeText = '$threshold% Moderate';
+    } else {
+      badgeColor = Colors.red;
+      badgeText = '$threshold% High Risk';
+    }
+
+    const presets = [20, 30, 40, 50];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.speed, size: 20, color: theme.colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Text(
+                    context.l10n.utilizationAlert,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: badgeColor.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: badgeColor.withValues(alpha: 0.4)),
+                ),
+                child: Text(
+                  badgeText,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: badgeColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            context.l10n.utilizationAlertDescription,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            children:
+                presets.map((p) {
+                  final isSelected = threshold == p;
+                  return ChoiceChip(
+                    label: Text(p == 30 ? '30% (Best)' : '$p%'),
+                    selected: isSelected,
+                    onSelected: (_) {
+                      ref
+                          .read(settingsProvider.notifier)
+                          .updateUtilizationAlertThreshold(p);
+                    },
+                  );
+                }).toList(),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Text('10%', style: theme.textTheme.labelSmall),
+              Expanded(
+                child: Slider(
+                  value: threshold.toDouble().clamp(10.0, 90.0),
+                  min: 10,
+                  max: 90,
+                  divisions: 16,
+                  label: '$threshold%',
+                  onChanged: (val) {
+                    ref
+                        .read(settingsProvider.notifier)
+                        .updateUtilizationAlertThreshold(val.round());
+                  },
+                ),
+              ),
+              Text('90%', style: theme.textTheme.labelSmall),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Payment Reminders Switch ───────────────────────────────────────
+  Widget _buildPaymentRemindersTile(
+    BuildContext context,
+    WidgetRef ref,
+    SettingsModel settings,
+  ) {
+    final theme = Theme.of(context);
+    return SwitchListTile(
+      secondary: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(
+          settings.notificationsEnabled
+              ? Icons.notifications_active_outlined
+              : Icons.notifications_off_outlined,
+          color: theme.colorScheme.primary,
+        ),
+      ),
+      title: Text(
+        context.l10n.paymentReminders,
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      subtitle: const Text('Get notified before card payments are due'),
+      value: settings.notificationsEnabled,
+      onChanged: (value) {
+        ref.read(settingsProvider.notifier).updateNotifications(value);
+      },
+    );
+  }
+
+  // ── Reminder Time Tile ─────────────────────────────────────────────
+  Widget _buildReminderTimeTile(
+    BuildContext context,
+    WidgetRef ref,
+    SettingsModel settings,
+  ) {
+    final theme = Theme.of(context);
+    final isEnabled = settings.notificationsEnabled;
+
+    return ListTile(
+      enabled: isEnabled,
+      leading: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.primaryContainer.withValues(
+            alpha: isEnabled ? 0.5 : 0.2,
+          ),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(
+          Icons.alarm,
+          color:
+              isEnabled
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurface.withValues(alpha: 0.38),
+        ),
+      ),
+      title: Text(
+        context.l10n.reminderTime,
+        style: TextStyle(
+          fontWeight: FontWeight.w600,
+          color:
+              isEnabled
+                  ? null
+                  : theme.colorScheme.onSurface.withValues(alpha: 0.38),
+        ),
+      ),
+      subtitle: const Text('Daily alert delivery time'),
+      trailing: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHighest.withValues(
+            alpha: isEnabled ? 0.5 : 0.2,
+          ),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: theme.colorScheme.outlineVariant.withValues(
+              alpha: isEnabled ? 0.5 : 0.2,
+            ),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.schedule,
+              size: 16,
+              color:
+                  isEnabled
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.onSurface.withValues(alpha: 0.38),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              settings.reminderTime.format(context),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color:
+                    isEnabled
+                        ? null
+                        : theme.colorScheme.onSurface.withValues(alpha: 0.38),
+              ),
+            ),
+          ],
+        ),
+      ),
+      onTap:
+          isEnabled
+              ? () async {
+                final time = await showTimePicker(
+                  context: context,
+                  initialTime: settings.reminderTime,
+                );
+                if (time != null) {
+                  ref
+                      .read(settingsProvider.notifier)
+                      .updateReminderTime(time);
+                }
+              }
+              : null,
+    );
+  }
+
+  // ── Helper Widgets ─────────────────────────────────────────────────
+  Widget _buildSectionHeader(
+    BuildContext context,
+    String title, {
+    IconData? icon,
+    Color? color,
+  }) {
+    final theme = Theme.of(context);
+    final effectiveColor = color ?? theme.colorScheme.primary;
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8, top: 16),
+      child: Row(
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 16, color: effectiveColor),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            title.toUpperCase(),
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.1,
+              color: effectiveColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGroupCard({
+    required BuildContext context,
+    required List<Widget> children,
+  }) {
+    final theme = Theme.of(context);
+    return Card(
+      elevation: 0,
+      color: theme.colorScheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: children,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDivider(ThemeData theme) {
+    return Divider(
+      height: 1,
+      thickness: 1,
+      indent: 16,
+      endIndent: 16,
+      color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
     );
   }
 

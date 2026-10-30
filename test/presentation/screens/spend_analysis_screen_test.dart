@@ -9,6 +9,9 @@ import 'package:card_nudge/data/hive/models/credit_card_model.dart';
 import 'package:card_nudge/data/hive/models/payment_model.dart';
 import 'package:card_nudge/data/hive/models/settings_model.dart';
 import 'package:card_nudge/data/enums/card_type.dart';
+import 'package:card_nudge/presentation/widgets/spend_donut_chart_widget.dart';
+import 'package:card_nudge/presentation/widgets/spend_card_breakdown_widget.dart';
+import 'package:card_nudge/presentation/widgets/dashboard_compact_metric_tile.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../helpers/test_utilities.dart';
@@ -19,7 +22,8 @@ void main() {
     late MockSettingsNotifier mockSettingsNotifier;
 
     setUp(() {
-      mockSettingsNotifier = MockSettingsNotifier(SettingsModel(userId: 'user_1'));
+      mockSettingsNotifier =
+          MockSettingsNotifier(SettingsModel(userId: 'user_1'));
     });
 
     testWidgets('renders properly with no data', (WidgetTester tester) async {
@@ -27,19 +31,25 @@ void main() {
         const SpendAnalysisScreen(),
         overrides: [
           settingsProvider.overrideWith((ref) => mockSettingsNotifier),
-          creditCardProvider.overrideWith(() => MockCreditCardNotifier(initialCards: [])),
-          paymentProvider.overrideWith(() => MockPaymentNotifier(initialPayments: [])),
+          creditCardProvider.overrideWith(
+            () => MockCreditCardNotifier(initialCards: []),
+          ),
+          paymentProvider.overrideWith(
+            () => MockPaymentNotifier(initialPayments: []),
+          ),
           bankProvider.overrideWith(() => MockBankNotifier()),
         ],
       ));
 
       await tester.pump();
       await tester.pump();
-      
-      expect(find.text('No payment data available'), findsOneWidget);
+
+      expect(find.text('No Payment History'), findsOneWidget);
     });
 
-    testWidgets('renders total spend card and chart with data', (WidgetTester tester) async {
+    testWidgets('renders hero card, insight tiles, charts, and drill-down with data',
+        (WidgetTester tester) async {
+      final now = DateTime.now();
       final List<CreditCardModel> cards = [
         CreditCardModel(
           id: 'card_1',
@@ -47,8 +57,8 @@ void main() {
           name: 'Active Card',
           bankId: 'bank_1',
           last4Digits: '1234',
-          billingDate: DateTime.now(),
-          dueDate: DateTime.now(),
+          billingDate: now,
+          dueDate: now,
           cardType: CardType.Visa,
           creditLimit: 50000.0,
         ),
@@ -62,10 +72,10 @@ void main() {
           statementAmount: 25000.0,
           dueAmount: 0.0,
           minimumDueAmount: 5000.0,
-          dueDate: DateTime.now(),
+          dueDate: now,
           isPaid: true,
           paidAmount: 25000.0,
-          paymentDate: DateTime.now(),
+          paymentDate: now,
         )
       ];
 
@@ -73,23 +83,48 @@ void main() {
         const SpendAnalysisScreen(),
         overrides: [
           settingsProvider.overrideWith((ref) => mockSettingsNotifier),
-          creditCardProvider.overrideWith(() => MockCreditCardNotifier(initialCards: cards)),
-          paymentProvider.overrideWith(() => MockPaymentNotifier(initialPayments: payments)),
+          creditCardProvider.overrideWith(
+            () => MockCreditCardNotifier(initialCards: cards),
+          ),
+          paymentProvider.overrideWith(
+            () => MockPaymentNotifier(initialPayments: payments),
+          ),
           bankProvider.overrideWith(() => MockBankNotifier()),
         ],
       ));
 
-      await tester.pump(); // Start async builds
-      await tester.pump(); // Let providers return data
-      await tester.pump(const Duration(milliseconds: 100)); // Settle animations
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
 
-      // Verify Total Spend
-      expect(find.text('Total Spend'), findsOneWidget);
-      // Wait, ₹25,000.00 depends on locale. Let's just check if it finds the value or the chip
-      expect(find.text('Active Card'), findsWidgets); // Chip and maybe tooltip
-      
-      // Verify Chart is rendered
-      expect(find.byType(BarChart), findsOneWidget);
+      // Verify Hero card header
+      expect(find.textContaining('ANNUAL SPEND'), findsOneWidget);
+      expect(find.text('MONTHLY AVG'), findsOneWidget);
+      expect(find.text('ACTIVE MONTHS'), findsOneWidget);
+      expect(find.text('CARDS TRACKED'), findsOneWidget);
+
+      // Verify 2x2 Insight Tiles
+      expect(find.text('Peak Month'), findsOneWidget);
+      expect(find.text('Lowest Month'), findsOneWidget);
+      expect(find.text('Active Months'), findsOneWidget);
+      expect(find.text('Spend Trend'), findsOneWidget);
+      expect(find.byType(DashboardCompactMetricTile), findsNWidgets(4));
+
+      // Verify Chart section and toggle
+      expect(find.text('Monthly Spend Trend'), findsOneWidget);
+      expect(find.byType(SegmentedButton<SpendChartMode>), findsOneWidget);
+      expect(find.byType(BarChart), findsWidgets); // Trend chart + Drill-down chart
+
+      // Verify Donut Chart widget and drilldown widget
+      expect(find.byType(SpendDonutChartWidget), findsOneWidget);
+      expect(find.byType(SpendCardBreakdownWidget), findsOneWidget);
+      expect(find.text('Card Spend Distribution'), findsOneWidget);
+      expect(find.text('Card Drill-down'), findsOneWidget);
+
+      // Test chart mode toggle to Line
+      await tester.tap(find.byIcon(Icons.show_chart_rounded).first);
+      await tester.pump();
+      expect(find.byType(LineChart), findsOneWidget);
     });
   });
 }

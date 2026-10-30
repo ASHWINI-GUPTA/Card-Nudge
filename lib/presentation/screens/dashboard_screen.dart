@@ -103,19 +103,6 @@ class DashboardScreen extends ConsumerWidget {
         ),
         backgroundColor: theme.colorScheme.surface,
         elevation: 0,
-        actions: [
-          IconButton(
-            icon: Icon(
-              Icons.calculate_outlined,
-              color: theme.colorScheme.primary,
-            ),
-            tooltip: 'EMI Calculator',
-            onPressed: () => NavigationService.navigateTo(
-              context,
-              const EmiCalculatorScreen(),
-            ),
-          ),
-        ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(2),
           child: DataSynchronizationProgressBar(),
