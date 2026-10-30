@@ -97,6 +97,65 @@ void main() {
       await tester.pump();
 
       expect(find.byType(CreditCardDetailsListTile), findsOneWidget);
+      expect(find.text('All (1)'), findsOneWidget);
+    });
+
+    testWidgets('renders filter chips with smart visibility and filters cards correctly', (WidgetTester tester) async {
+      final List<CreditCardModel> cards = [
+        CreditCardModel(
+          id: 'card_fav',
+          userId: 'user_1',
+          name: 'Fav Card',
+          bankId: 'bank_1',
+          last4Digits: '1111',
+          billingDate: DateTime.now(),
+          dueDate: DateTime.now(),
+          cardType: CardType.Visa,
+          creditLimit: 50000.0,
+          isFavorite: true,
+        ),
+        CreditCardModel(
+          id: 'card_auto',
+          userId: 'user_1',
+          name: 'Auto Card',
+          bankId: 'bank_1',
+          last4Digits: '2222',
+          billingDate: DateTime.now(),
+          dueDate: DateTime.now(),
+          cardType: CardType.MasterCard,
+          creditLimit: 50000.0,
+          isAutoDebitEnabled: true,
+        ),
+      ];
+
+      await tester.pumpWidget(createTestApp(
+        const CardsScreen(),
+        overrides: [
+          userProvider.overrideWith((ref) => mockUserNotifier),
+          creditCardProvider.overrideWith(() => MockCreditCardNotifier(initialCards: cards)),
+          bankProvider.overrideWith(() => MockBankNotifier()),
+          paymentProvider.overrideWith(() => MockPaymentNotifier()),
+        ],
+      ));
+
+      await tester.pump();
+
+      // All chip is always visible with count
+      expect(find.text('All (2)'), findsOneWidget);
+
+      // Smart visibility: Favorites (1) and Auto-Debit (1) should be visible because count > 0
+      expect(find.text('Favorites (1)'), findsOneWidget);
+      expect(find.text('Auto-Debit (1)'), findsOneWidget);
+
+      // Overdue chip should be HIDDEN because overdue count is 0
+      expect(find.textContaining('Overdue'), findsNothing);
+
+      // Tap on Favorites chip to filter
+      await tester.tap(find.text('Favorites (1)'));
+      await tester.pump();
+
+      // Only 1 card tile shown when filtered to Favorites
+      expect(find.byType(CreditCardDetailsListTile), findsOneWidget);
     });
   });
 }

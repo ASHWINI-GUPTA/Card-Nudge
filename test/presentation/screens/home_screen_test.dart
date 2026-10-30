@@ -7,8 +7,6 @@ import 'package:card_nudge/presentation/providers/payment_provider.dart';
 import 'package:card_nudge/presentation/providers/setting_provider.dart';
 import 'package:card_nudge/data/hive/models/user_model.dart';
 import 'package:card_nudge/data/hive/models/settings_model.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mocktail/mocktail.dart';
 import '../../helpers/test_utilities.dart';
 import '../../helpers/mock_providers.dart';
 
