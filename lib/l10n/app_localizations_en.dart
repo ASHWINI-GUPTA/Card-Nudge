@@ -915,4 +915,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get customDateOption => 'Custom Date';
+
+  @override
+  String get wasThisHelpful => 'Was this helpful?';
+
+  @override
+  String get share => 'Share';
+
+  @override
+  String get shareFeedback => 'Share Feedback';
+
+  @override
+  String get shareFeedbackSubtitle =>
+      'Suggest edits or report inaccurate benefits';
+
+  @override
+  String get thanksFeedback => 'Thanks for your feedback!';
+
+  @override
+  String get benefitsCopied => 'Benefits summary copied to clipboard!';
+
+  @override
+  String lastUpdated(String date) {
+    return 'Updated $date';
+  }
+
+  @override
+  String get benefitsEmptyStateSecondary =>
+      'Benefits will appear here once generated.';
 }

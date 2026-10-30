@@ -66,7 +66,7 @@ void main() {
         ],
       ));
 
-      expect(find.byType(Markdown), findsOneWidget);
+      expect(find.byType(MarkdownBody), findsOneWidget);
       expect(find.text('Sapphire Reserve Card Benefits'), findsOneWidget); // AppBar title
     });
   });

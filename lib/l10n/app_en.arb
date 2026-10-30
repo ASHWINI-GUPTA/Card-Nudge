@@ -1160,6 +1160,43 @@
     }
   },
   "customDateOption": "Custom Date",
+  "wasThisHelpful": "Was this helpful?",
+  "@wasThisHelpful": {
+    "description": "Question asking if the AI benefits summary was helpful"
+  },
+  "share": "Share",
+  "@share": {
+    "description": "Share button label"
+  },
+  "shareFeedback": "Share Feedback",
+  "@shareFeedback": {
+    "description": "Share feedback button label"
+  },
+  "shareFeedbackSubtitle": "Suggest edits or report inaccurate benefits",
+  "@shareFeedbackSubtitle": {
+    "description": "Subtitle for share feedback action"
+  },
+  "thanksFeedback": "Thanks for your feedback!",
+  "@thanksFeedback": {
+    "description": "Toast message after giving feedback"
+  },
+  "benefitsCopied": "Benefits summary copied to clipboard!",
+  "@benefitsCopied": {
+    "description": "Toast message after copying benefits summary"
+  },
+  "lastUpdated": "Updated {date}",
+  "@lastUpdated": {
+    "description": "Label indicating when the summary was last updated",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "benefitsEmptyStateSecondary": "Benefits will appear here once generated.",
+  "@benefitsEmptyStateSecondary": {
+    "description": "Subtitle for empty benefits state"
+  },
   "@customDateOption": {
     "description": "Option to select a custom payment date"
   },

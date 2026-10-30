@@ -323,5 +323,13 @@
   "whenWasPaymentMade": "यह पेमेंट कब किया गया था?",
   "onDueDateOption": "ड्यू डेट पर ({date})",
   "todayOption": "आज ({date})",
-  "customDateOption": "कस्टम तारीख"
+  "customDateOption": "कस्टम तारीख",
+  "wasThisHelpful": "क्या यह उपयोगी था?",
+  "share": "शेयर करें",
+  "shareFeedback": "फीडबैक शेयर करें",
+  "shareFeedbackSubtitle": "सुझाव दें या गलत जानकारी रिपोर्ट करें",
+  "thanksFeedback": "आपकी प्रतिक्रिया के लिए धन्यवाद!",
+  "benefitsCopied": "लाभ सारांश क्लिपबोर्ड पर कॉपी किया गया!",
+  "lastUpdated": "अपडेट किया गया {date}",
+  "benefitsEmptyStateSecondary": "जनरेट होने पर लाभ यहाँ दिखाई देंगे।"
 }

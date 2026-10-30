@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dashboard_screen.dart';
 import 'cards_screen.dart';
 import 'due_screen.dart';
+import '../providers/credit_card_provider.dart';
+import '../providers/payment_provider.dart';
 import '../providers/user_provider.dart';
 import '../providers/router_provider.dart';
 import '../../services/navigation_service.dart';
@@ -18,8 +20,6 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  int _selectedIndex = 0;
-
   @override
   void initState() {
     super.initState();
@@ -38,7 +38,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     SettingsScreen(),
   ];
 
-  List<NavigationDestination> _getDestinations(BuildContext context) {
+  List<NavigationDestination> _getDestinations(
+    BuildContext context,
+    int unpaidCount,
+  ) {
     return [
       NavigationDestination(
         icon: const Icon(Icons.dashboard_outlined),
@@ -51,8 +54,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         label: context.l10n.cards,
       ),
       NavigationDestination(
-        icon: const Icon(Icons.event_note_outlined),
-        selectedIcon: const Icon(Icons.event_note),
+        icon:
+            unpaidCount > 0
+                ? Badge.count(
+                  count: unpaidCount,
+                  child: const Icon(Icons.event_note_outlined),
+                )
+                : const Icon(Icons.event_note_outlined),
+        selectedIcon:
+            unpaidCount > 0
+                ? Badge.count(
+                  count: unpaidCount,
+                  child: const Icon(Icons.event_note),
+                )
+                : const Icon(Icons.event_note),
         label: context.l10n.dues,
       ),
       NavigationDestination(
@@ -102,14 +117,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final theme = Theme.of(context);
     final user = ref.watch(userProvider);
     final isDemo = user?.id == 'demo-user';
+    final selectedIndex = ref.watch(homeTabIndexProvider);
 
-    final destinations = _getDestinations(context);
+    final cardsAsync = ref.watch(creditCardProvider);
+    final paymentsAsync = ref.watch(paymentProvider);
+
+    final activeCardIds =
+        cardsAsync.valueOrNull
+            ?.where((c) => !c.isArchived)
+            .map((c) => c.id)
+            .toSet() ??
+        {};
+    final unpaidCount =
+        paymentsAsync.valueOrNull
+            ?.where((p) => !p.isPaid && activeCardIds.contains(p.cardId))
+            .length ??
+        0;
+
+    final destinations = _getDestinations(context, unpaidCount);
 
     return Scaffold(
-      body: IndexedStack(index: _selectedIndex, children: _screens),
+      body: IndexedStack(index: selectedIndex, children: _screens),
       bottomNavigationBar: NavigationBar(
-        backgroundColor: theme.primaryColor.withValues(alpha: 0.1),
-        selectedIndex: _selectedIndex,
+        backgroundColor: theme.colorScheme.surface,
+        elevation: 3,
+        selectedIndex: selectedIndex,
         destinations: [
           ...destinations,
           if (isDemo)
@@ -123,7 +155,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           if (isDemo && index == destinations.length) {
             _showDemoDialog(context);
           } else {
-            setState(() => _selectedIndex = index);
+            ref.read(homeTabIndexProvider.notifier).state = index;
           }
         },
       ),

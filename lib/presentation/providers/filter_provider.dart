@@ -31,3 +31,19 @@ class FilterNotifier extends StateNotifier<AmountFilter> {
     state = AmountFilter();
   }
 }
+
+/// Filter options for credit cards list.
+enum CardFilterType {
+  all,
+  overdue,
+  dueSoon,
+  billReady,
+  billSoon,
+  freshCycle,
+  overutilized,
+  autoDebit,
+  favorites,
+}
+
+/// Holds the currently selected card filter (All, Overutilized, Due Soon, Favorites).
+final activeCardFilterProvider = StateProvider<CardFilterType>((ref) => CardFilterType.all);

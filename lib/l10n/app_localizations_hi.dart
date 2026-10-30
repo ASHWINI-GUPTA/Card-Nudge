@@ -925,4 +925,31 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get customDateOption => 'कस्टम तारीख';
+
+  @override
+  String get wasThisHelpful => 'क्या यह उपयोगी था?';
+
+  @override
+  String get share => 'शेयर करें';
+
+  @override
+  String get shareFeedback => 'फीडबैक शेयर करें';
+
+  @override
+  String get shareFeedbackSubtitle => 'सुझाव दें या गलत जानकारी रिपोर्ट करें';
+
+  @override
+  String get thanksFeedback => 'आपकी प्रतिक्रिया के लिए धन्यवाद!';
+
+  @override
+  String get benefitsCopied => 'लाभ सारांश क्लिपबोर्ड पर कॉपी किया गया!';
+
+  @override
+  String lastUpdated(String date) {
+    return 'अपडेट किया गया $date';
+  }
+
+  @override
+  String get benefitsEmptyStateSecondary =>
+      'जनरेट होने पर लाभ यहाँ दिखाई देंगे।';
 }

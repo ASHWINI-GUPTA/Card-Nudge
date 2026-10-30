@@ -1747,6 +1747,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Custom Date'**
   String get customDateOption;
+
+  /// Question asking if the AI benefits summary was helpful
+  ///
+  /// In en, this message translates to:
+  /// **'Was this helpful?'**
+  String get wasThisHelpful;
+
+  /// Share button label
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get share;
+
+  /// Share feedback button label
+  ///
+  /// In en, this message translates to:
+  /// **'Share Feedback'**
+  String get shareFeedback;
+
+  /// Subtitle for share feedback action
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest edits or report inaccurate benefits'**
+  String get shareFeedbackSubtitle;
+
+  /// Toast message after giving feedback
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for your feedback!'**
+  String get thanksFeedback;
+
+  /// Toast message after copying benefits summary
+  ///
+  /// In en, this message translates to:
+  /// **'Benefits summary copied to clipboard!'**
+  String get benefitsCopied;
+
+  /// Label indicating when the summary was last updated
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {date}'**
+  String lastUpdated(String date);
+
+  /// Subtitle for empty benefits state
+  ///
+  /// In en, this message translates to:
+  /// **'Benefits will appear here once generated.'**
+  String get benefitsEmptyStateSecondary;
 }
 
 class _AppLocalizationsDelegate

@@ -24,14 +24,17 @@ class CreditCardSummaryModelAdapter
       createdAt: fields[3] as DateTime,
       updatedAt: fields[4] as DateTime,
       status: fields[5] as int,
-      userLiked: fields[6] as bool,
+      userLiked: fields[6] == null ? false : fields[6] as bool,
+      userDisliked: fields[7] == null ? false : fields[7] as bool,
+      feedbackAt: fields[8] as DateTime?,
+      syncPending: fields[9] == null ? false : fields[9] as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, CreditCardSummaryModel obj) {
     writer
-      ..writeByte(7)
+      ..writeByte(10)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -45,7 +48,13 @@ class CreditCardSummaryModelAdapter
       ..writeByte(5)
       ..write(obj.status)
       ..writeByte(6)
-      ..write(obj.userLiked);
+      ..write(obj.userLiked)
+      ..writeByte(7)
+      ..write(obj.userDisliked)
+      ..writeByte(8)
+      ..write(obj.feedbackAt)
+      ..writeByte(9)
+      ..write(obj.syncPending);
   }
 
   @override

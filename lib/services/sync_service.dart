@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:card_nudge/data/enums/entities.dart';
 import 'package:card_nudge/data/hive/models/delete_queue_entry.dart';
@@ -780,7 +780,7 @@ class SyncService {
 
     final localSummariesToDelete =
         cardSummaryBox.values
-            .where((summary) => !serverSummaryIds.contains(summary.id))
+            .where((summary) => !summary.syncPending && !serverSummaryIds.contains(summary.id))
             .map((summary) => summary.id)
             .toList();
 
@@ -797,7 +797,8 @@ class SyncService {
       final serverUpdatedAt = DateTime.parse(serverCardSummary['updated_at']);
 
       if (localCardSummary == null ||
-          serverUpdatedAt.isAfter(localCardSummary.updatedAt)) {
+          (!localCardSummary.syncPending &&
+              serverUpdatedAt.isAfter(localCardSummary.updatedAt))) {
         final cardSummary = CreditCardSummaryModel(
           id: serverCardSummary['id'],
           cardId: serverCardSummary['card_id'],
@@ -806,10 +807,40 @@ class SyncService {
           updatedAt: serverUpdatedAt,
           status: serverCardSummary['status'],
           userLiked: serverCardSummary['user_liked'] ?? false,
+          userDisliked: serverCardSummary['user_disliked'] ?? false,
+          feedbackAt: serverCardSummary['feedback_at'] != null
+              ? DateTime.parse(serverCardSummary['feedback_at'])
+              : null,
+          syncPending: false,
         );
 
         await cardSummaryBox.put(cardSummary.id, cardSummary);
       }
+    }
+
+    /*
+     * Push pending summaries (feedback).
+     */
+    final pendingSummaries =
+        cardSummaryBox.values.where((summary) => summary.syncPending).toList();
+
+    for (final localSummary in pendingSummaries) {
+      final data = {
+        'user_liked': localSummary.userLiked,
+        'user_disliked': localSummary.userDisliked,
+        'feedback_at': localSummary.feedbackAt?.toUtc().toIso8601String(),
+        'updated_at': localSummary.updatedAt.toUtc().toIso8601String(),
+      };
+
+      await supabase
+          .from('credit_card_summaries')
+          .update(data)
+          .eq('id', localSummary.id);
+
+      await cardSummaryBox.put(
+        localSummary.id,
+        localSummary.copyWith(syncPending: false),
+      );
     }
   }
 

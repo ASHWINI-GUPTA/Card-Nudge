@@ -19,6 +19,9 @@ import '../providers/user_provider.dart';
 
 final notificationNavigatorKey = GlobalKey<NavigatorState>();
 
+/// Controls the currently active tab index in HomeScreen (0: Dashboard, 1: Cards, 2: Dues, 3: Settings).
+final homeTabIndexProvider = StateProvider<int>((ref) => 0);
+
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: AppRoutes.root,

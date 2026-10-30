@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../helper/app_localizations_extension.dart';
+import '../../services/navigation_service.dart';
 import '../providers/format_provider.dart';
+import '../screens/spend_analysis_screen.dart';
 
 class MonthlySpendingChartWidget extends ConsumerWidget {
   final List<Map<String, dynamic>>
@@ -44,34 +47,88 @@ class MonthlySpendingChartWidget extends ConsumerWidget {
     final monthsToShow = _getLastFourMonths(now);
     final spendValues = _getSpendValues(monthsToShow);
 
+    final maxSpend = spendValues.fold<double>(0.0, (m, v) => v > m ? v : m);
+    // Provide 35% headroom at the top so tooltips have plenty of space and never get cut off
+    final chartMaxY = maxSpend > 0 ? maxSpend * 1.35 : 1000.0;
+
     return Card(
-      margin: const EdgeInsets.all(6),
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      color:
-          isDark
-              ? theme.colorScheme.surfaceContainerHighest
-              : theme.colorScheme.surface,
-      child: Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: Column(
-          children: [
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 200,
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: theme.colorScheme.outlineVariant.withValues(
+            alpha: isDark ? 0.35 : 0.6,
+          ),
+          width: 1,
+        ),
+      ),
+      color: theme.colorScheme.surfaceContainerLow,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+            child: SizedBox(
+              height: 180,
               child: BarChart(
                 BarChartData(
+                  minY: 0,
+                  maxY: chartMaxY,
                   borderData: FlBorderData(show: false),
-                  gridData: FlGridData(show: false),
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    horizontalInterval: (chartMaxY / 3).clamp(1.0, double.infinity),
+                    getDrawingHorizontalLine: (value) => FlLine(
+                      color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
+                      strokeWidth: 1,
+                      dashArray: [4, 4],
+                    ),
+                  ),
+                  barTouchData: BarTouchData(
+                    enabled: true,
+                    touchTooltipData: BarTouchTooltipData(
+                      getTooltipColor: (_) => theme.colorScheme.inverseSurface,
+                      tooltipMargin: 6,
+                      fitInsideHorizontally: true,
+                      fitInsideVertically: true,
+                      getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                        final monthStr = DateFormat.MMMM().format(
+                          monthsToShow[group.x],
+                        );
+                        return BarTooltipItem(
+                          '$monthStr\n${formatHelper.formatCurrency(rod.toY)}',
+                          TextStyle(
+                            color: theme.colorScheme.onInverseSurface,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                   barGroups: List.generate(monthsToShow.length, (i) {
+                    final isCurrentMonth = i == monthsToShow.length - 1;
                     return BarChartGroupData(
                       x: i,
                       barRods: [
                         BarChartRodData(
                           toY: spendValues[i],
-                          color: theme.colorScheme.primary,
-                          borderRadius: BorderRadius.circular(6),
-                          width: 20,
+                          gradient: LinearGradient(
+                            colors: [
+                              theme.colorScheme.primary,
+                              theme.colorScheme.primary.withValues(
+                                alpha: isCurrentMonth ? 0.85 : 0.65,
+                              ),
+                            ],
+                            begin: Alignment.bottomCenter,
+                            end: Alignment.topCenter,
+                          ),
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(8),
+                          ),
+                          width: 22,
                         ),
                       ],
                     );
@@ -82,16 +139,13 @@ class MonthlySpendingChartWidget extends ConsumerWidget {
                         showTitles: true,
                         maxIncluded: false,
                         minIncluded: false,
-                        reservedSize: 40,
+                        reservedSize: 44,
                         getTitlesWidget:
                             (value, _) => Text(
                               formatHelper.formatCurrencyCompact(value),
                               style: TextStyle(
-                                color:
-                                    isDark
-                                        ? theme.colorScheme.onSurfaceVariant
-                                        : theme.colorScheme.onSurface,
-                                fontSize: 14,
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontSize: 11,
                               ),
                             ),
                       ),
@@ -102,14 +156,23 @@ class MonthlySpendingChartWidget extends ConsumerWidget {
                         getTitlesWidget: (value, _) {
                           final index = value.toInt();
                           if (index >= 0 && index < monthsToShow.length) {
-                            return Text(
-                              DateFormat.MMM().format(monthsToShow[index]),
-                              style: TextStyle(
-                                fontSize: 14,
-                                color:
-                                    isDark
-                                        ? theme.colorScheme.onSurface
-                                        : theme.colorScheme.onSurface,
+                            final isCurrentMonth =
+                                index == monthsToShow.length - 1;
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Text(
+                                DateFormat.MMM().format(monthsToShow[index]),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight:
+                                      isCurrentMonth
+                                          ? FontWeight.bold
+                                          : FontWeight.normal,
+                                  color:
+                                      isCurrentMonth
+                                          ? theme.colorScheme.primary
+                                          : theme.colorScheme.onSurfaceVariant,
+                                ),
                               ),
                             );
                           }
@@ -118,18 +181,50 @@ class MonthlySpendingChartWidget extends ConsumerWidget {
                         interval: 1,
                       ),
                     ),
-                    topTitles: AxisTitles(
+                    topTitles: const AxisTitles(
                       sideTitles: SideTitles(showTitles: false),
                     ),
-                    rightTitles: AxisTitles(
+                    rightTitles: const AxisTitles(
                       sideTitles: SideTitles(showTitles: false),
                     ),
                   ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+          Divider(
+            height: 1,
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
+          ),
+          InkWell(
+            onTap:
+                () => NavigationService.navigateTo(
+                  context,
+                  const SpendAnalysisScreen(),
+                ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    context.l10n.spendAnalysisTitle,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 14,
+                    color: theme.colorScheme.primary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
