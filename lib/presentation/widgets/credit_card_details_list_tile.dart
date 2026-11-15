@@ -354,7 +354,7 @@ class CreditCardDetailsListTile extends ConsumerWidget {
               _buildInfoTile(
                 context: context,
                 label: context.l10n.dueDateLabel,
-                value: formatHelper.formatDate(card.dueDate, format: 'MMMM d'),
+                value: formatHelper.formatDate(card.dueDate, format: 'd MMM'),
                 valueColor: dueDateColor,
               )
             else
@@ -363,7 +363,7 @@ class CreditCardDetailsListTile extends ConsumerWidget {
                 label: context.l10n.billingDateLabel,
                 value: formatHelper.formatDate(
                   card.billingDate,
-                  format: 'MMMM d',
+                  format: 'd MMM',
                 ),
                 valueColor: billingDateColor,
               ),
@@ -373,38 +373,50 @@ class CreditCardDetailsListTile extends ConsumerWidget {
     );
   }
 
+  /// One of the three equal columns along the bottom of the card.
+  ///
+  /// Each column gets a third of the width and its text shrinks to fit rather
+  /// than overflowing: large amounts ("₹1,24,567.50") at a raised system font
+  /// size used to push the last column off the card.
   Widget _buildInfoTile({
     required BuildContext context,
     required String label,
     required String value,
     Color? valueColor,
   }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Center(
-          child: Text(
-            label.toUpperCase(),
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: Theme.of(context).textTheme.bodySmall!.fontSize,
+    final theme = Theme.of(context);
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: Column(
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label.toUpperCase(),
+                maxLines: 1,
+                style: TextStyle(
+                  color: Colors.white70,
+                  fontSize: theme.textTheme.bodySmall!.fontSize,
+                ),
+              ),
             ),
-            textAlign: TextAlign.center,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Center(
-          child: Text(
-            value,
-            style: TextStyle(
-              color: valueColor ?? Colors.white,
-              fontSize: Theme.of(context).textTheme.bodyLarge!.fontSize,
-              fontWeight: FontWeight.w600,
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: TextStyle(
+                  color: valueColor ?? Colors.white,
+                  fontSize: theme.textTheme.bodyLarge!.fontSize,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
-            textAlign: TextAlign.center,
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

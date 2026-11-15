@@ -15,6 +15,7 @@ import '../widgets/data_sync_progress_bar.dart';
 import '../widgets/credit_card_color_dot_indicator.dart';
 import '../widgets/spend_donut_chart_widget.dart';
 import '../widgets/spend_card_breakdown_widget.dart';
+import '../widgets/app_graphic_widget.dart';
 
 enum SpendChartMode { bar, line }
 
@@ -109,12 +110,11 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
               allCards.where((c) => !c.isArchived).toList();
 
           if (years.isEmpty) {
-            return _buildEmptyState(
-              context,
-              icon: Icons.bar_chart_rounded,
-              title: 'No Payment History',
+            return AppGraphicPlaceholder(
+              graphic: CardNudgeGraphicType.spendAnalytics,
+              title: 'No Payment History Yet',
               subtitle:
-                  'Complete payments on your credit cards to see detailed annual spend insights here.',
+                  'Log payments on your credit cards to see detailed annual spend insights, category rings, and monthly trend curves.',
             );
           }
 

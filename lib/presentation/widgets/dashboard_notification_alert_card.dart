@@ -31,26 +31,31 @@ class DashboardNotificationAlertCard extends StatelessWidget {
             left: BorderSide(color: color, width: 4), // Accent line on the left
           ),
         ),
-        child: ListTile(
-          onTap: onTap,
-          leading: CircleAvatar(
-            radius: 18,
-            backgroundColor: color.withValues(alpha: 0.2),
-            child: Icon(icon, color: color, size: 20),
-          ),
-          title: Text(
-            text,
-            style: theme.textTheme.labelLarge?.copyWith(
-              fontWeight: FontWeight.w600,
+        // Transparent Material so ListTile ink splashes paint above the
+        // tinted DecoratedBox instead of being hidden behind it.
+        child: Material(
+          type: MaterialType.transparency,
+          child: ListTile(
+            onTap: onTap,
+            leading: CircleAvatar(
+              radius: 18,
+              backgroundColor: color.withValues(alpha: 0.2),
+              child: Icon(icon, color: color, size: 20),
             ),
+            title: Text(
+              text,
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            trailing: onTap != null
+                ? Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 14,
+                    color: color,
+                  )
+                : null,
           ),
-          trailing: onTap != null
-              ? Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 14,
-                  color: color,
-                )
-              : null,
         ),
       ),
     );

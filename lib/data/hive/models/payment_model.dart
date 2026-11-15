@@ -105,4 +105,14 @@ class PaymentModel extends HiveObject {
   bool get isdueDateInNext7Days =>
       dueDate.differenceInDaysCeil(DateTime.now()) >= 0 &&
       dueDate.differenceInDaysCeil(DateTime.now()) <= 7;
+
+  /// Returns true if the payment was paid on a calendar day strictly after the due date.
+  bool get isDelayed {
+    if (!isPaid || isNoPaymentRequired || paymentDate == null) return false;
+    final payLocal = paymentDate!.toLocal();
+    final dueLocal = dueDate.toLocal();
+    final payDateOnly = DateTime(payLocal.year, payLocal.month, payLocal.day);
+    final dueDateOnly = DateTime(dueLocal.year, dueLocal.month, dueLocal.day);
+    return payDateOnly.isAfter(dueDateOnly);
+  }
 }

@@ -1795,6 +1795,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Benefits will appear here once generated.'**
   String get benefitsEmptyStateSecondary;
+
+  /// Title on the Dues tab when nothing is due
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re all caught up'**
+  String get allDuesClearTitle;
+
+  /// Subtitle on the Dues tab when nothing is due
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No upcoming or overdue payments.} =1{No upcoming or overdue payments on your card.} other{No upcoming or overdue payments across your {count} cards.}}'**
+  String allDuesClearSubtitle(int count);
+
+  /// Header for the list of upcoming billing dates
+  ///
+  /// In en, this message translates to:
+  /// **'Next statements'**
+  String get nextStatementsTitle;
+
+  /// How far away a billing statement date is
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{Today} =1{Tomorrow} other{in {days} days}}'**
+  String statementInDays(int days);
 }
 
 class _AppLocalizationsDelegate

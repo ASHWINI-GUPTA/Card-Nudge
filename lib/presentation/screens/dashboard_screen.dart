@@ -1,6 +1,5 @@
 import 'package:card_nudge/helper/app_localizations_extension.dart';
 import 'package:card_nudge/helper/date_extension.dart';
-import 'package:card_nudge/helper/string_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -24,6 +23,7 @@ import '../widgets/monthly_spend_chart_widget.dart';
 import '../widgets/data_sync_progress_bar.dart';
 import '../widgets/payment_due_entry_bottom_sheet.dart';
 import '../widgets/payment_history_bottom_sheet.dart';
+import '../widgets/app_graphic_widget.dart';
 
 import '../../services/navigation_service.dart';
 import 'card_card_form_screen.dart';
@@ -369,58 +369,52 @@ class DashboardScreen extends ConsumerWidget {
         ),
         color: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
         child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsets.all(18),
+          child: Row(
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primary.withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.credit_card_rounded,
-                      color: theme.colorScheme.primary,
-                      size: 26,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Track Your First Card',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          'Never miss a due date again',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              const AppGraphicWidget(
+                type: CardNudgeGraphicType.emptyCards,
+                width: 76,
+                height: 76,
+                borderRadius: 16,
               ),
-              const SizedBox(height: 14),
-              FilledButton.icon(
-                onPressed: () {
-                  if (user != null) {
-                    NavigationService.navigateTo(
-                      context,
-                      CreditCardFormScreen(user: user),
-                    );
-                  }
-                },
-                icon: const Icon(Icons.add, size: 18),
-                label: Text(context.l10n.buttonAddCard),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Track Your First Card',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Never miss a due date again',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                      ),
+                      onPressed: () {
+                        if (user != null) {
+                          NavigationService.navigateTo(
+                            context,
+                            CreditCardFormScreen(user: user),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.add, size: 16),
+                      label: Text(context.l10n.buttonAddCard),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -441,20 +435,14 @@ class DashboardScreen extends ConsumerWidget {
         ),
         color: const Color(0xFF43A047).withValues(alpha: isDark ? 0.15 : 0.08),
         child: Padding(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF43A047).withValues(alpha: 0.2),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.check_circle_rounded,
-                  color: Color(0xFF43A047),
-                  size: 28,
-                ),
+              const AppGraphicWidget(
+                type: CardNudgeGraphicType.duesPaidCelebration,
+                width: 72,
+                height: 72,
+                borderRadius: 16,
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -619,7 +607,9 @@ class DashboardScreen extends ConsumerWidget {
                   ],
                   Expanded(
                     child: Text(
-                      '${nextDueCard.name} • ${obfuscateCardNumber(nextDueCard.last4Digits, nextDueCard.cardType)}',
+                      // Short mask: the full "**** **** ****" form got cut
+                      // off and hid the last four digits at larger fonts.
+                      '${nextDueCard.name}  ••${nextDueCard.last4Digits}',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 15,
@@ -637,7 +627,10 @@ class DashboardScreen extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Column(
+                // Takes the space the button leaves; the amount shrinks to
+                // fit instead of running under the button.
+                Expanded(
+                  child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -650,20 +643,27 @@ class DashboardScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      formatHelper.formatCurrency(
-                        nextDuePayment.dueAmount,
-                        decimalDigits: 2,
-                      ),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: -0.5,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        formatHelper.formatCurrency(
+                          nextDuePayment.dueAmount,
+                          decimalDigits: 2,
+                        ),
+                        maxLines: 1,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: -0.5,
+                        ),
                       ),
                     ),
                   ],
                 ),
+                ),
+                const SizedBox(width: 12),
                 if (nextDueCard != null)
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
@@ -712,13 +712,18 @@ class DashboardScreen extends ConsumerWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        '+ ${sortedUnpaid.length - 1} more upcoming payment${sortedUnpaid.length - 1 == 1 ? '' : 's'}',
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 13,
+                      Flexible(
+                        child: Text(
+                          '+ ${sortedUnpaid.length - 1} more upcoming payment${sortedUnpaid.length - 1 == 1 ? '' : 's'}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       const Row(
                         children: [
                           Text(

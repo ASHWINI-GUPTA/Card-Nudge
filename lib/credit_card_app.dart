@@ -23,6 +23,11 @@ class CustomScrollBehavior extends MaterialScrollBehavior {
       };
 }
 
+/// Bounds for the system font-size setting. Text still follows the user's
+/// choice inside this range; beyond it the fixed card layouts break.
+const double minTextScale = 0.85;
+const double maxTextScale = 1.2;
+
 class CreditCardApp extends ConsumerWidget {
   const CreditCardApp({super.key});
 
@@ -73,8 +78,23 @@ class CreditCardApp extends ConsumerWidget {
                 ],
                 debugShowCheckedModeBanner: false,
                 routerConfig: router,
-                builder: (context, child) {
-                  if (child == null) return const SizedBox.shrink();
+                builder: (context, routerChild) {
+                  if (routerChild == null) return const SizedBox.shrink();
+
+                  // Respect the system font size, but only up to a point:
+                  // OEMs like OnePlus default to a large font scale that
+                  // squeezes cards and tiles. Applies to every route, dialog
+                  // and bottom sheet.
+                  final mediaQuery = MediaQuery.of(context);
+                  final child = MediaQuery(
+                    data: mediaQuery.copyWith(
+                      textScaler: mediaQuery.textScaler.clamp(
+                        minScaleFactor: minTextScale,
+                        maxScaleFactor: maxTextScale,
+                      ),
+                    ),
+                    child: routerChild,
+                  );
 
                   final isWide = MediaQuery.of(context).size.width > 500;
                   if (!isWide) return child;

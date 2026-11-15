@@ -1202,5 +1202,31 @@
   },
   "@pleaseSelectCard": {
     "description": "Validation error when card is not selected"
+  },
+  "allDuesClearTitle": "You're all caught up",
+  "@allDuesClearTitle": {
+    "description": "Title on the Dues tab when nothing is due"
+  },
+  "allDuesClearSubtitle": "{count, plural, =0{No upcoming or overdue payments.} =1{No upcoming or overdue payments on your card.} other{No upcoming or overdue payments across your {count} cards.}}",
+  "@allDuesClearSubtitle": {
+    "description": "Subtitle on the Dues tab when nothing is due",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nextStatementsTitle": "Next statements",
+  "@nextStatementsTitle": {
+    "description": "Header for the list of upcoming billing dates"
+  },
+  "statementInDays": "{days, plural, =0{Today} =1{Tomorrow} other{in {days} days}}",
+  "@statementInDays": {
+    "description": "How far away a billing statement date is",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   }
 }

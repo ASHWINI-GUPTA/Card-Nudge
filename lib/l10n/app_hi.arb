@@ -331,5 +331,9 @@
   "thanksFeedback": "आपकी प्रतिक्रिया के लिए धन्यवाद!",
   "benefitsCopied": "लाभ सारांश क्लिपबोर्ड पर कॉपी किया गया!",
   "lastUpdated": "अपडेट किया गया {date}",
-  "benefitsEmptyStateSecondary": "जनरेट होने पर लाभ यहाँ दिखाई देंगे।"
+  "benefitsEmptyStateSecondary": "जनरेट होने पर लाभ यहाँ दिखाई देंगे।",
+  "allDuesClearTitle": "सब कुछ क्लियर है",
+  "allDuesClearSubtitle": "{count, plural, =0{कोई आने वाला या ओवरड्यू पेमेंट नहीं है।} =1{आपके कार्ड पर कोई आने वाला या ओवरड्यू पेमेंट नहीं है।} other{आपके {count} कार्ड्स पर कोई आने वाला या ओवरड्यू पेमेंट नहीं है।}}",
+  "nextStatementsTitle": "अगले स्टेटमेंट",
+  "statementInDays": "{days, plural, =0{आज} =1{कल} other{{days} दिन में}}"
 }

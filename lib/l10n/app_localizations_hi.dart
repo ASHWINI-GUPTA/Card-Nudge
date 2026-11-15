@@ -952,4 +952,34 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get benefitsEmptyStateSecondary =>
       'जनरेट होने पर लाभ यहाँ दिखाई देंगे।';
+
+  @override
+  String get allDuesClearTitle => 'सब कुछ क्लियर है';
+
+  @override
+  String allDuesClearSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'आपके $count कार्ड्स पर कोई आने वाला या ओवरड्यू पेमेंट नहीं है।',
+      one: 'आपके कार्ड पर कोई आने वाला या ओवरड्यू पेमेंट नहीं है।',
+      zero: 'कोई आने वाला या ओवरड्यू पेमेंट नहीं है।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nextStatementsTitle => 'अगले स्टेटमेंट';
+
+  @override
+  String statementInDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days दिन में',
+      one: 'कल',
+      zero: 'आज',
+    );
+    return '$_temp0';
+  }
 }

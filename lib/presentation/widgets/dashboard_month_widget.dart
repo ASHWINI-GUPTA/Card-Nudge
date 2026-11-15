@@ -16,6 +16,7 @@ class DashboardMonthWidget extends ConsumerWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final now = DateTime.now();
+    final cards = ref.watch(creditCardProvider).valueOrNull ?? [];
 
     // Legend items
     final legendItems = [
@@ -74,12 +75,7 @@ class DashboardMonthWidget extends ConsumerWidget {
       if (hasNotPaid) {
         return legendItems[2]['color'] as Color; // Not paid
       }
-      final hasDelayed = payments.any(
-        (p) =>
-            p.isPaid &&
-            p.paymentDate != null &&
-            p.paymentDate!.isAfter(p.dueDate),
-      );
+      final hasDelayed = payments.any((p) => p.isDelayed);
       if (hasDelayed) {
         return legendItems[1]['color'] as Color; // Delayed
       }
@@ -98,12 +94,7 @@ class DashboardMonthWidget extends ConsumerWidget {
       if (hasNotPaid) {
         return context.l10n.monthNotPaid;
       }
-      final hasDelayed = payments.any(
-        (p) =>
-            p.isPaid &&
-            p.paymentDate != null &&
-            p.paymentDate!.isAfter(p.dueDate),
-      );
+      final hasDelayed = payments.any((p) => p.isDelayed);
       if (hasDelayed) {
         return context.l10n.monthDelayed;
       }
@@ -117,7 +108,6 @@ class DashboardMonthWidget extends ConsumerWidget {
       final statusColor = getMonthColor(monthNum);
       final monthName = months[monthIndex];
       final formatHelper = ref.read(formatHelperProvider);
-      final cards = ref.read(creditCardProvider).valueOrNull ?? [];
 
       showModalBottomSheet(
         context: context,
@@ -232,21 +222,47 @@ class DashboardMonthWidget extends ConsumerWidget {
                                 ? ' (•• ${card!.last4Digits})'
                                 : '';
 
+                        // Determine per-payment status, color, and icon
+                        final bool isDelayed = payment.isDelayed;
+                        final Color itemColor;
+                        final IconData itemIcon;
+                        final String itemStatusLabel;
+
+                        if (!payment.isPaid) {
+                          itemColor = const Color(0xFFE53935); // Red 600
+                          itemIcon = Icons.pending_actions;
+                          itemStatusLabel = context.l10n.monthNotPaid;
+                        } else if (isDelayed) {
+                          itemColor = const Color(0xFFFFB300); // Amber 600
+                          itemIcon = Icons.schedule;
+                          itemStatusLabel = context.l10n.monthDelayed;
+                        } else {
+                          itemColor = const Color(0xFF43A047); // Green 600
+                          itemIcon = Icons.check_circle_outline;
+                          itemStatusLabel = context.l10n.monthOnTime;
+                        }
+
+                        final Color itemTextColor =
+                            (itemColor == const Color(0xFFFFB300) && !isDark)
+                                ? const Color(0xFFB45309)
+                                : itemColor;
+
+                        final String subtitleText;
+                        if (payment.isPaid && payment.paymentDate != null) {
+                          subtitleText =
+                              'Paid on ${DateFormat.MMMd().format(payment.paymentDate!.toLocal())} • Due ${DateFormat.MMMd().format(payment.dueDate.toLocal())}';
+                        } else {
+                          subtitleText =
+                              'Due ${DateFormat.MMMd().format(payment.dueDate.toLocal())}';
+                        }
+
                         return ListTile(
                           contentPadding: EdgeInsets.zero,
                           leading: CircleAvatar(
-                            backgroundColor:
-                                payment.isPaid
-                                    ? const Color(0xFF43A047).withValues(alpha: 0.15)
-                                    : const Color(0xFFE53935).withValues(alpha: 0.15),
+                            backgroundColor: itemColor.withValues(alpha: 0.15),
                             child: Icon(
-                              payment.isPaid
-                                  ? Icons.check_circle_outline
-                                  : Icons.pending_actions,
-                              color:
-                                  payment.isPaid
-                                      ? const Color(0xFF43A047)
-                                      : const Color(0xFFE53935),
+                              itemIcon,
+                              color: itemTextColor,
                               size: 20,
                             ),
                           ),
@@ -254,24 +270,50 @@ class DashboardMonthWidget extends ConsumerWidget {
                             '$cardName$last4',
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
-                          subtitle: Text(
-                            payment.isPaid && payment.paymentDate != null
-                                ? 'Paid on ${DateFormat.MMMd().format(payment.paymentDate!)}'
-                                : 'Due ${DateFormat.MMMd().format(payment.dueDate)}',
-                          ),
-                          trailing: Text(
-                            formatHelper.formatCurrency(
-                              payment.isPaid
-                                  ? payment.paidAmount
-                                  : payment.dueAmount,
-                            ),
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color:
+                          subtitle: Text(subtitleText),
+                          trailing: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                formatHelper.formatCurrency(
                                   payment.isPaid
-                                      ? theme.colorScheme.onSurface
-                                      : const Color(0xFFE53935),
-                            ),
+                                      ? payment.paidAmount
+                                      : payment.dueAmount,
+                                ),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color:
+                                      payment.isPaid
+                                          ? theme.colorScheme.onSurface
+                                          : const Color(0xFFE53935),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: itemColor.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: itemColor.withValues(alpha: 0.5),
+                                    width: 0.8,
+                                  ),
+                                ),
+                                child: Text(
+                                  itemStatusLabel,
+                                  style: TextStyle(
+                                    color: itemTextColor,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         );
                       },
@@ -345,29 +387,29 @@ class DashboardMonthWidget extends ConsumerWidget {
           spacing: 14,
           runSpacing: 8,
           children:
-              legendItems.map((item) {
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: item['color'] as Color,
-                        shape: BoxShape.circle,
-                      ),
+            legendItems.map((item) {
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: item['color'] as Color,
+                      shape: BoxShape.circle,
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      item['label'] as String,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontSize: 12,
-                      ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    item['label'] as String,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontSize: 12,
                     ),
-                  ],
-                );
-              }).toList(),
+                  ),
+                ],
+              );
+            }).toList(),
         ),
       ],
     );

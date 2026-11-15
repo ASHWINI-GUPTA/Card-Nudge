@@ -55,5 +55,6 @@ flutter:
   assets:
     - .env
     - assets/icons/
+    - assets/graphics/
     - assets/bank_icons/
     - assets/card_networks_icons/

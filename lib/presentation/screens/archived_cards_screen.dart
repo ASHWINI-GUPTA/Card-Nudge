@@ -6,6 +6,7 @@ import '../../services/navigation_service.dart';
 import '../providers/credit_card_provider.dart';
 import '../widgets/credit_card_color_dot_indicator.dart';
 import '../widgets/credit_card_details_list_tile.dart';
+import '../widgets/app_graphic_widget.dart';
 import 'card_details_screen.dart';
 
 class ArchivedCardsScreen extends ConsumerWidget {
@@ -34,29 +35,10 @@ class ArchivedCardsScreen extends ConsumerWidget {
             final archivedCards =
                 cards.where((card) => card.isArchived).toList();
             return archivedCards.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.archive_outlined,
-                          size: 64,
-                          color: theme.colorScheme.onSurface.withOpacity(0.5),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          context.l10n.archivedCardsEmptyStateTitle,
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          context.l10n.archivedCardsEmptyStateSubtitle,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurface.withOpacity(0.7),
-                          ),
-                        ),
-                      ],
-                    ),
+                ? AppGraphicPlaceholder(
+                    graphic: CardNudgeGraphicType.archivedCards,
+                    title: context.l10n.archivedCardsEmptyStateTitle,
+                    subtitle: context.l10n.archivedCardsEmptyStateSubtitle,
                   )
                 : ListView.separated(
                     padding: const EdgeInsets.all(8.0),

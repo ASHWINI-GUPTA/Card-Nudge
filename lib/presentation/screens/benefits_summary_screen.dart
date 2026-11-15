@@ -8,6 +8,7 @@ import '../../data/hive/models/credit_card_model.dart';
 import '../../helper/app_localizations_extension.dart';
 import '../../providers/credit_card_summary_provider.dart';
 import '../widgets/benefits_feedback_bar.dart';
+import '../widgets/app_graphic_widget.dart';
 
 class BenefitsSummaryScreen extends ConsumerWidget {
   final CreditCardModel card;
@@ -326,45 +327,11 @@ class BenefitsSummaryScreen extends ConsumerWidget {
   }
 
   Widget _buildEmptyState(BuildContext context, ThemeData theme) {
-    final colorScheme = theme.colorScheme;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: colorScheme.primary.withValues(alpha: 0.08),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.auto_awesome_outlined,
-                size: 48,
-                color: colorScheme.primary,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              context.l10n.noBenefitsSummaryAvailable,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              context.l10n.benefitsEmptyStateSecondary,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
+    return AppGraphicPlaceholder(
+      graphic: CardNudgeGraphicType.cardPerks,
+      title: context.l10n.noBenefitsSummaryAvailable,
+      subtitle: context.l10n.benefitsEmptyStateSecondary,
+      graphicSize: 180,
     );
   }
 }

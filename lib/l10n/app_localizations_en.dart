@@ -943,4 +943,34 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get benefitsEmptyStateSecondary =>
       'Benefits will appear here once generated.';
+
+  @override
+  String get allDuesClearTitle => 'You\'re all caught up';
+
+  @override
+  String allDuesClearSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No upcoming or overdue payments across your $count cards.',
+      one: 'No upcoming or overdue payments on your card.',
+      zero: 'No upcoming or overdue payments.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nextStatementsTitle => 'Next statements';
+
+  @override
+  String statementInDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'in $days days',
+      one: 'Tomorrow',
+      zero: 'Today',
+    );
+    return '$_temp0';
+  }
 }

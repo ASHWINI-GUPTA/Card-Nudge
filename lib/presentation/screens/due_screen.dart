@@ -22,6 +22,7 @@ import '../widgets/no_data_placeholder_widget.dart';
 import '../widgets/empty_credit_card_list_widget.dart';
 import '../widgets/payment_history_bottom_sheet.dart';
 import '../widgets/data_sync_progress_bar.dart';
+import '../widgets/all_dues_clear_widget.dart';
 
 class DueScreen extends ConsumerWidget {
   const DueScreen({super.key});
@@ -210,36 +211,14 @@ class DueScreen extends ConsumerWidget {
     WidgetRef ref,
     List<CreditCardModel> cards,
   ) {
-    final theme = Theme.of(context);
-
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.event_busy_outlined,
-            size: 64,
-            color: theme.colorScheme.primary.withValues(alpha: 0.7),
+    return AllDuesClearWidget(
+      cards: cards,
+      banks: ref.watch(bankProvider).valueOrNull ?? const [],
+      onAddDue:
+          () => NavigationService.showBottomSheet(
+            context: context,
+            builder: (context) => const PaymentDueEntryBottomSheet(),
           ),
-          const SizedBox(height: 16),
-          Text(
-            context.l10n.noPaymentsMessage,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: theme.colorScheme.onSurface,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed:
-                () => NavigationService.showBottomSheet(
-                  context: context,
-                  builder: (context) => const PaymentDueEntryBottomSheet(),
-                ),
-            child: Text(context.l10n.addPaymentButton),
-          ),
-        ],
-      ),
     );
   }
 
