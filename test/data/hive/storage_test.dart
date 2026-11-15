@@ -64,5 +64,29 @@ void main() {
 
       expect(await Hive.boxExists('notification_templates'), isFalse);
     });
+
+    test('clearAll wipes detected messages and learned formats', () async {
+      await BillDetectionStorage.initHive();
+      await BillDetectionStorage.messages.put(
+        'm1',
+        DetectedMessageModel(
+          id: 'm1',
+          packageName: 'com.google.android.apps.messaging',
+          sender: 'AX-HDFCBK',
+          body: 'HDFC Bank: payment of Rs.100 is due on 15-Dec-2026.',
+          receivedAt: DateTime.utc(2026, 11, 10),
+          intent: 'reminder',
+        ),
+      );
+      await BillDetectionStorage.formats.put(
+        'axis',
+        LearnedFormatModel(bankKey: 'axis', totalAnchor: 'amount due'),
+      );
+
+      await BillDetectionStorage.clearAll();
+
+      expect(BillDetectionStorage.messages.isEmpty, isTrue);
+      expect(BillDetectionStorage.formats.isEmpty, isTrue);
+    });
   });
 }

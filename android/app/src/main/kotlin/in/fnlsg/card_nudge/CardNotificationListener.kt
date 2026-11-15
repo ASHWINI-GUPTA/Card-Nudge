@@ -191,6 +191,13 @@ class CardNotificationListener : NotificationListenerService() {
             prefs.edit().putString(KEY_BUFFER, kept.toString()).apply()
         }
 
+        /** Drops every buffered item (used on sign-out). */
+        @Synchronized
+        fun clearBuffer(context: Context) {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().remove(KEY_BUFFER).apply()
+        }
+
         private fun readArray(json: String?): JSONArray =
             try { JSONArray(json ?: "[]") } catch (e: Exception) { JSONArray() }
 

@@ -43,6 +43,13 @@ class BillDetectionStorage {
     await _deleteLegacyBoxes();
   }
 
+  /// Wipes detected messages and learned formats (used on sign-out:
+  /// both come from the signed-in user's bank messages).
+  static Future<void> clearAll() async {
+    await _messages?.clear();
+    await _formats?.clear();
+  }
+
   static Future<void> _deleteLegacyBoxes() async {
     for (final name in _legacyBoxes) {
       try {

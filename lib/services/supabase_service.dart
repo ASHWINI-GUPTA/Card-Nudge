@@ -10,6 +10,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../data/hive/storage/bank_storage.dart';
+import '../data/hive/storage/bill_detection_storage.dart';
 import '../data/hive/storage/credit_card_storage.dart';
 import '../data/hive/storage/credit_card_summary_storage.dart';
 import '../data/hive/storage/delete_queue_entry_storage.dart';
@@ -17,6 +18,7 @@ import '../data/hive/storage/payment_storage.dart';
 import '../data/hive/storage/setting_storage.dart';
 import '../presentation/providers/sync_provider.dart';
 import '../presentation/providers/user_provider.dart';
+import 'notification_listener_channel.dart';
 import 'sync_service.dart';
 
 class SupabaseService {
@@ -133,6 +135,14 @@ class SupabaseService {
     // A failure in any remote step above must never leave the previous
     // account's (or demo) data on the device for the next login.
     await bestEffort('supabase sign-out', () => _client.auth.signOut());
+
+    // Bill detection data is local-only and holds the user's bank messages.
+    // Cleared on its own so a failure here can't block the wipe below.
+    await bestEffort('clear bill detection', BillDetectionStorage.clearAll);
+    await bestEffort(
+      'clear notification buffer',
+      NotificationListenerChannel.clearBufferedMessages,
+    );
 
     try {
       await BankStorage.getBox().clear();

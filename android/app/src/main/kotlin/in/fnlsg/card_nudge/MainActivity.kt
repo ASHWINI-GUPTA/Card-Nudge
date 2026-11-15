@@ -62,6 +62,12 @@ class MainActivity : FlutterActivity() {
                     CardNotificationListener.ackBuffer(this, ids.toSet())
                     result.success(true)
                 }
+                "clearBufferedNotifications" -> {
+                    CardNotificationListener.clearBuffer(this)
+                    CardNotificationListener.cancelBillFoundNotification(this)
+                    pendingLaunchAction = null
+                    result.success(true)
+                }
                 "consumeLaunchAction" -> {
                     val action = pendingLaunchAction
                     pendingLaunchAction = null

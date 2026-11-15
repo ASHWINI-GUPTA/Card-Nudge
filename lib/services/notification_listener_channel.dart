@@ -91,6 +91,14 @@ class NotificationListenerChannel {
     } catch (_) {}
   }
 
+  /// Drops every buffered message and the "Bill found" notification.
+  /// Used on sign-out so the next account never sees them.
+  static Future<void> clearBufferedMessages() async {
+    try {
+      await _channel.invokeMethod('clearBufferedNotifications');
+    } catch (_) {}
+  }
+
   /// Returns (and clears) the action the app was launched with, if any.
   static Future<String?> consumeLaunchAction() async {
     try {
