@@ -143,6 +143,48 @@ class PaymentNotifier extends AsyncNotifier<List<PaymentModel>> {
     }
   }
 
+  /// Applies a payment detected from an SMS / bank notification.
+  ///
+  /// Unlike [markAsPaid] this accumulates: a second partial payment adds to
+  /// the first. Follows the app's existing partial-payment convention:
+  /// `isPaid = true`, `paidAmount < statementAmount` → "Partially paid".
+  Future<PaymentModel> recordDetectedPayment(
+    String paymentId,
+    double amount, {
+    DateTime? paymentDate,
+  }) async {
+    final payment = _box.get(paymentId);
+    if (payment == null) {
+      throw const FormatException(AppStrings.paymentNotFoundError);
+    }
+    if (amount <= 0) {
+      throw const FormatException(AppStrings.invalidCustomAmountError);
+    }
+    final newPaid = payment.paidAmount + amount;
+    final remaining = (payment.statementAmount - newPaid).clamp(
+      0.0,
+      double.infinity,
+    );
+    final updated = payment.copyWith(
+      isPaid: true,
+      paidAmount: newPaid,
+      dueAmount: remaining.toDouble(),
+      paymentDate: (paymentDate ?? DateTime.now()).toUtc(),
+      syncPending: true,
+    );
+    await _box.put(paymentId, updated);
+    state = AsyncValue.data(_box.values.toList());
+    await _triggerSync();
+    return updated;
+  }
+
+  /// Writes a bill back exactly as given (used to undo a detected payment).
+  Future<void> restore(PaymentModel payment) async {
+    await _box.put(payment.id, payment);
+    state = AsyncValue.data(_box.values.toList());
+    await _triggerSync();
+  }
+
   PaymentModel? getUpcomingPayment(String cardId) {
     try {
       return state.value?.firstWhere((p) => p.cardId == cardId && !p.isPaid);

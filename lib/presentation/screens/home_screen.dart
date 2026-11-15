@@ -10,6 +10,8 @@ import '../providers/payment_provider.dart';
 import '../providers/supabase_provider.dart';
 import '../providers/user_provider.dart';
 import '../providers/router_provider.dart';
+import '../providers/bill_detection_provider.dart';
+import 'detected_bills_screen.dart';
 import '../../services/navigation_service.dart';
 import '../../helper/app_localizations_extension.dart';
 
@@ -20,16 +22,42 @@ class HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // Check for app updates after the first frame is rendered.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         UpdateBottomSheet.show(context);
+        _syncDetectedBills();
       }
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _syncDetectedBills();
+  }
+
+  /// Reads bank messages captured while the app was in the background, and
+  /// opens the inbox when launched from the native "Bill found" notification.
+  Future<void> _syncDetectedBills() async {
+    final notifier = ref.read(billDetectionProvider.notifier);
+    await notifier.checkPermissions();
+    await notifier.syncNow();
+    if (!mounted) return;
+    if (await notifier.consumeOpenInboxAction() && mounted) {
+      NavigationService.navigateTo(context, const DetectedBillsScreen());
+    }
   }
 
   final List<Widget> _screens = const [

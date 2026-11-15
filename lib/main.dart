@@ -12,6 +12,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'credit_card_app.dart';
 import 'data/hive/storage/bank_storage.dart';
 import 'data/hive/storage/credit_card_storage.dart';
+import 'data/hive/storage/bill_detection_storage.dart';
 import 'data/hive/storage/setting_storage.dart';
 import 'data/hive/storage/user_storage.dart';
 import 'firebase_options.dart';
@@ -101,6 +102,7 @@ Future<void> main() async {
     await UserStorage.initHive();
     await SettingStorage.initHive();
     await DeleteQueueEntryStorage.initHive();
+    await BillDetectionStorage.initHive();
 
     print('6️⃣ HIVE INITIALIZED');
   } catch (e, stack) {

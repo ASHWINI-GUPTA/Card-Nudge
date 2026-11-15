@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bill Detection v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ---------- Tokens: M3, blue seed (matches colorSchemeSeed: Colors.blue) ---------- */
+:root {
+  --primary:#3a5f94; --on-primary:#fff; --primary-container:#d5e3ff; --on-primary-container:#001c3b;
+  --secondary-container:#dae2f9; --on-secondary-container:#131c2b;
+  --tertiary-container:#f6d9ff; --on-tertiary-container:#2a1234;
+  --surface:#f9f9ff; --surface-1:#f3f3fa; --surface-2:#ededf4; --surface-3:#e7e8ee; --surface-4:#e2e2e9;
+  --on-surface:#191c20; --on-surface-var:#44474e; --outline:#74777f; --outline-var:#c4c6cf;
+  --ok:#2e7d32; --ok-container:#c8f0c9; --on-ok-container:#0b3d10;
+  --warn:#8a5a00; --warn-container:#ffdfa6; --on-warn-container:#2b1700;
+  --err:#ba1a1a; --err-container:#ffdad6;
+  --hl-amount:#b9f0c8; --hl-min:#d3e4ff; --hl-date:#ecd7ff; --hl-card:#ffe2b0;
+  --page:#eef0f6; --page-ink:#191c20; --panel:#ffffff; --panel-line:#dfe1e8;
+  --phone-frame:#1d2026; --scrim:rgba(0,0,0,.32);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --primary:#a6c8ff; --on-primary:#00315f; --primary-container:#1f4876; --on-primary-container:#d5e3ff;
+    --secondary-container:#3e4759; --on-secondary-container:#dae2f9;
+    --tertiary-container:#573e5f; --on-tertiary-container:#f6d9ff;
+    --surface:#111318; --surface-1:#191c20; --surface-2:#1d2024; --surface-3:#282a2f; --surface-4:#33353a;
+    --on-surface:#e2e2e9; --on-surface-var:#c4c6cf; --outline:#8e9099; --outline-var:#44474e;
+    --ok:#8fd892; --ok-container:#1d4d20; --on-ok-container:#c8f0c9;
+    --warn:#f5bd4f; --warn-container:#5c3f00; --on-warn-container:#ffdfa6;
+    --err:#ffb4ab; --err-container:#93000a;
+    --hl-amount:#1f5a33; --hl-min:#23466e; --hl-date:#4f3366; --hl-card:#6a4a12;
+    --page:#0b0d11; --page-ink:#e2e2e9; --panel:#15181d; --panel-line:#2a2d33;
+    --phone-frame:#000; --scrim:rgba(0,0,0,.55);
+  }
+}
+:root[data-theme="dark"] {
+  --primary:#a6c8ff; --on-primary:#00315f; --primary-container:#1f4876; --on-primary-container:#d5e3ff;
+  --secondary-container:#3e4759; --on-secondary-container:#dae2f9;
+  --tertiary-container:#573e5f; --on-tertiary-container:#f6d9ff;
+  --surface:#111318; --surface-1:#191c20; --surface-2:#1d2024; --surface-3:#282a2f; --surface-4:#33353a;
+  --on-surface:#e2e2e9; --on-surface-var:#c4c6cf; --outline:#8e9099; --outline-var:#44474e;
+  --ok:#8fd892; --ok-container:#1d4d20; --on-ok-container:#c8f0c9;
+  --warn:#f5bd4f; --warn-container:#5c3f00; --on-warn-container:#ffdfa6;
+  --err:#ffb4ab; --err-container:#93000a;
+  --hl-amount:#1f5a33; --hl-min:#23466e; --hl-date:#4f3366; --hl-card:#6a4a12;
+  --page:#0b0d11; --page-ink:#e2e2e9; --panel:#15181d; --panel-line:#2a2d33;
+  --phone-frame:#000; --scrim:rgba(0,0,0,.55);
+}
+
+* { box-sizing:border-box; }
+html,body { margin:0; }
+body { background:var(--page); color:var(--page-ink); font-family:Roboto, system-ui, sans-serif; line-height:1.5; -webkit-font-smoothing:antialiased; }
+button { font:inherit; color:inherit; cursor:pointer; }
+code, .mono { font-family:"Roboto Mono", ui-monospace, monospace; font-size:.88em; }
+
+/* ---------- Page layout ---------- */
+.wrap { max-width:1280px; margin:0 auto; padding:24px 16px 64px; }
+.top { display:flex; gap:12px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; margin-bottom:20px; }
+.top h1 { font-size:26px; line-height:1.2; margin:0 0 4px; letter-spacing:-.01em; }
+.top p { margin:0; color:var(--on-surface-var); max-width:720px; }
+.theme-btn { border:1px solid var(--panel-line); background:var(--panel); border-radius:20px; padding:6px 14px; font-size:13px; }
+.tabs { display:flex; gap:4px; background:var(--panel); border:1px solid var(--panel-line); border-radius:24px; padding:4px; width:max-content; max-width:100%; overflow-x:auto; margin-bottom:20px; }
+.tabs button { border:0; background:transparent; padding:8px 16px; border-radius:20px; font-size:14px; font-weight:500; color:var(--on-surface-var); white-space:nowrap; }
+.tabs button[aria-selected="true"] { background:var(--secondary-container); color:var(--on-secondary-container); }
+
+/* ---------- Plan document ---------- */
+.plan { max-width:880px; }
+.plan section { background:var(--panel); border:1px solid var(--panel-line); border-radius:16px; padding:20px 22px; margin-bottom:16px; }
+.plan h2 { font-size:18px; margin:0 0 10px; }
+.plan h3 { font-size:15px; margin:16px 0 6px; }
+.plan p, .plan li { font-size:14.5px; color:var(--page-ink); }
+.plan ul, .plan ol { padding-left:20px; margin:6px 0; }
+.plan li { margin:4px 0; }
+.muted { color:var(--on-surface-var); }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+@media (max-width:760px){ .grid2,.grid4 { grid-template-columns:1fr; } }
+.tile { border:1px solid var(--panel-line); border-radius:12px; padding:12px 14px; background:var(--surface-1); }
+.tile b { display:block; font-size:14px; margin-bottom:2px; }
+.tile span { font-size:13.5px; color:var(--on-surface-var); }
+table { width:100%; border-collapse:collapse; font-size:13.5px; }
+th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--panel-line); vertical-align:top; }
+th { font-weight:500; color:var(--on-surface-var); }
+.tbl-wrap { overflow-x:auto; }
+.pipe { display:flex; flex-wrap:wrap; gap:6px; align-items:stretch; margin:8px 0 4px; }
+.pipe .st { flex:1 1 120px; border:1px solid var(--panel-line); background:var(--surface-1); border-radius:10px; padding:8px 10px; font-size:12.5px; }
+.pipe .st b { display:block; font-size:13px; }
+.pill { display:inline-block; font-size:12px; font-weight:500; border-radius:8px; padding:1px 8px; }
+.pill.old { background:var(--err-container); color:var(--on-surface); }
+.pill.new { background:var(--ok-container); color:var(--on-ok-container); }
+
+/* ---------- Prototype stage ---------- */
+.stage { display:grid; grid-template-columns:380px 1fr; gap:28px; align-items:start; }
+@media (max-width:980px){ .stage { grid-template-columns:1fr; justify-items:center; } .side { width:100%; } }
+.phone { width:360px; max-width:100%; height:760px; border-radius:44px; background:var(--phone-frame); padding:10px; box-shadow:0 30px 60px -20px rgba(0,0,0,.45); position:sticky; top:16px; }
+.screen { position:relative; width:100%; height:100%; border-radius:34px; overflow:hidden; background:var(--surface); color:var(--on-surface); display:flex; flex-direction:column; }
+.status { height:30px; flex:none; display:flex; align-items:center; justify-content:space-between; padding:0 22px; font-size:12px; font-weight:500; }
+.status .dot { width:10px; height:10px; border-radius:50%; background:var(--phone-frame); position:absolute; left:50%; top:10px; transform:translateX(-50%); }
+.view { flex:1; overflow-y:auto; overflow-x:hidden; display:none; scrollbar-width:none; }
+.view::-webkit-scrollbar { display:none; }
+.view.on { display:block; }
+.appbar { display:flex; align-items:center; gap:6px; padding:6px 8px 6px 4px; min-height:52px; position:sticky; top:0; background:var(--surface); z-index:2; }
+.appbar h2 { font-size:20px; font-weight:400; margin:0; flex:1; padding-left:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ibtn { width:40px; height:40px; border-radius:20px; border:0; background:transparent; display:grid; place-items:center; flex:none; }
+.ibtn:hover { background:var(--surface-3); }
+.ibtn svg, .ico { width:22px; height:22px; fill:currentColor; }
+.pad { padding:0 16px 16px; }
+.navbar { height:68px; flex:none; display:flex; background:var(--surface-2); }
+.navbar button { flex:1; border:0; background:transparent; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:12px; font-weight:500; color:var(--on-surface-var); position:relative; }
+.navbar .ind { width:56px; height:30px; border-radius:15px; display:grid; place-items:center; }
+.navbar button.on { color:var(--on-surface); }
+.navbar button.on .ind { background:var(--secondary-container); color:var(--on-secondary-container); }
+.badge { position:absolute; top:8px; left:calc(50% + 6px); min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:var(--err); color:#fff; font-size:10px; font-weight:700; display:grid; place-items:center; }
+.gesture { height:16px; flex:none; display:grid; place-items:center; background:var(--surface-2); }
+.gesture i { width:110px; height:4px; border-radius:2px; background:var(--on-surface); opacity:.4; }
+
+/* M3 parts */
+.lbl { font-size:12px; font-weight:500; letter-spacing:.04em; color:var(--primary); padding:16px 16px 6px; text-transform:uppercase; }
+.group { margin:0 16px; background:var(--surface-1); border-radius:20px; overflow:hidden; }
+.row { display:flex; align-items:center; gap:14px; padding:12px 16px; min-height:56px; width:100%; border:0; background:transparent; text-align:left; }
+button.row:hover { background:var(--surface-3); }
+.row + .row { border-top:1px solid var(--outline-var); }
+.row .t { flex:1; min-width:0; }
+.row .t b { display:block; font-size:15px; font-weight:400; }
+.row .t small { display:block; font-size:12.5px; color:var(--on-surface-var); line-height:1.35; }
+.lead { width:36px; height:36px; border-radius:12px; background:var(--secondary-container); color:var(--on-secondary-container); display:grid; place-items:center; flex:none; }
+.lead svg { width:20px; height:20px; fill:currentColor; }
+.chev { color:var(--on-surface-var); width:20px; height:20px; fill:currentColor; flex:none; }
+.switch { width:52px; height:32px; border-radius:16px; border:2px solid var(--outline); background:var(--surface-4); position:relative; flex:none; transition:.2s; }
+.switch::after { content:""; position:absolute; top:6px; left:6px; width:16px; height:16px; border-radius:50%; background:var(--outline); transition:.2s; }
+.switch.on { background:var(--primary); border-color:var(--primary); }
+.switch.on::after { left:24px; top:2px; width:24px; height:24px; background:var(--on-primary); }
+.btn { border:0; border-radius:20px; height:40px; padding:0 20px; font-size:14px; font-weight:500; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+.btn.filled { background:var(--primary); color:var(--on-primary); }
+.btn.tonal { background:var(--secondary-container); color:var(--on-secondary-container); }
+.btn.text { background:transparent; color:var(--primary); padding:0 12px; }
+.btn.outline { background:transparent; border:1px solid var(--outline); color:var(--primary); }
+.btn.sm { height:32px; padding:0 14px; font-size:13px; }
+.btn.block { width:100%; }
+.chip { display:inline-flex; align-items:center; gap:4px; height:24px; padding:0 8px; border-radius:8px; font-size:12px; font-weight:500; white-space:nowrap; }
+.chip.ok { background:var(--ok-container); color:var(--on-ok-container); }
+.chip.warn { background:var(--warn-container); color:var(--on-warn-container); }
+.chip.neutral { background:var(--surface-4); color:var(--on-surface-var); }
+.chip.info { background:var(--primary-container); color:var(--on-primary-container); }
+.seg { display:flex; border:1px solid var(--outline); border-radius:20px; overflow:hidden; }
+.seg button { flex:1; border:0; background:transparent; height:36px; font-size:13px; font-weight:500; }
+.seg button + button { border-left:1px solid var(--outline); }
+.seg button.on { background:var(--secondary-container); color:var(--on-secondary-container); }
+.card { background:var(--surface-1); border-radius:16px; padding:14px; }
+.banner { margin:4px 16px 8px; border-radius:16px; padding:12px 14px; display:flex; gap:12px; align-items:center; background:var(--warn-container); color:var(--on-warn-container); border:0; width:calc(100% - 32px); text-align:left; }
+.banner b { font-size:14px; font-weight:500; display:block; }
+.banner small { font-size:12.5px; opacity:.85; }
+
+/* Setup */
+.hero { width:72px; height:72px; border-radius:24px; background:var(--primary-container); color:var(--on-primary-container); display:grid; place-items:center; margin:12px 0 16px; }
+.hero svg { width:36px; height:36px; fill:currentColor; }
+.steps { display:flex; gap:6px; margin:4px 0 8px; }
+.steps i { flex:1; height:4px; border-radius:2px; background:var(--surface-4); }
+.steps i.on { background:var(--primary); }
+.bullet { display:flex; gap:12px; padding:10px 0; }
+.bullet .lead { border-radius:50%; }
+.bullet b { font-size:14.5px; font-weight:500; display:block; }
+.bullet span { font-size:13px; color:var(--on-surface-var); }
+.choice { width:100%; text-align:left; border:1px solid var(--outline-var); background:var(--surface); border-radius:16px; padding:14px; display:flex; gap:12px; margin-bottom:10px; }
+.choice.on { border-color:var(--primary); background:var(--primary-container); color:var(--on-primary-container); }
+.choice .radio { width:20px; height:20px; border-radius:50%; border:2px solid var(--outline); flex:none; margin-top:2px; position:relative; }
+.choice.on .radio { border-color:var(--primary); }
+.choice.on .radio::after { content:""; position:absolute; inset:3px; border-radius:50%; background:var(--primary); }
+.choice b { font-size:14.5px; font-weight:500; display:block; }
+.choice span { font-size:12.5px; opacity:.85; }
+
+/* Inbox items */
+.item { margin:0 16px 10px; background:var(--surface-1); border-radius:16px; padding:12px 14px; }
+.item .hd { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.item .src { font-size:12px; color:var(--on-surface-var); flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.item .amt { font-size:20px; font-weight:500; }
+.item .meta { font-size:13px; color:var(--on-surface-var); }
+.item .acts { display:flex; gap:8px; justify-content:flex-end; margin-top:8px; }
+.empty { text-align:center; padding:36px 24px; color:var(--on-surface-var); font-size:14px; }
+.empty .hero { margin:0 auto 12px; }
+.filters { display:flex; gap:8px; padding:4px 16px 12px; overflow-x:auto; }
+.fchip { height:32px; border-radius:8px; border:1px solid var(--outline); background:transparent; padding:0 12px; font-size:13px; font-weight:500; white-space:nowrap; }
+.fchip.on { background:var(--secondary-container); color:var(--on-secondary-container); border-color:transparent; }
+
+/* Dues */
+.due { margin:0 16px 10px; border-radius:20px; padding:16px; color:#fff; position:relative; overflow:hidden; }
+.due .nm { font-size:14px; font-weight:500; }
+.due .l4 { font-size:12px; opacity:.8; font-family:"Roboto Mono", monospace; }
+.due .big { font-size:24px; font-weight:700; margin-top:10px; }
+.due .ft { display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:12.5px; }
+.due .src { background:rgba(255,255,255,.18); border-radius:8px; padding:2px 8px; font-size:11.5px; font-weight:500; }
+.due.paid { opacity:.6; }
+
+/* Bottom sheet */
+.scrim { position:absolute; inset:0; background:var(--scrim); opacity:0; pointer-events:none; transition:.2s; z-index:20; }
+.scrim.on { opacity:1; pointer-events:auto; }
+.sheet { position:absolute; left:0; right:0; bottom:0; max-height:92%; background:var(--surface-1); border-radius:28px 28px 0 0; z-index:21; transform:translateY(105%); transition:transform .25s ease; display:flex; flex-direction:column; }
+.sheet.on { transform:none; }
+.sheet .grab { width:32px; height:4px; border-radius:2px; background:var(--outline); opacity:.5; margin:10px auto 4px; flex:none; }
+.sheet .body { overflow-y:auto; padding:4px 18px 16px; scrollbar-width:none; }
+.sheet .body::-webkit-scrollbar { display:none; }
+.sheet h3 { font-size:20px; font-weight:400; margin:4px 0 2px; }
+.msg { background:var(--surface); border:1px solid var(--outline-var); border-radius:14px; padding:10px 12px; font-size:13.5px; line-height:1.75; margin:10px 0 6px; transition:.2s; word-break:break-word; }
+.msg.armed { border-color:var(--primary); box-shadow:0 0 0 3px var(--primary-container); }
+.msg .w { border-radius:4px; padding:1px 1px; }
+.msg.armed .w { cursor:pointer; }
+.msg.armed .w:hover { outline:2px solid var(--primary); }
+.hl-amount { background:var(--hl-amount); }
+.hl-min { background:var(--hl-min); }
+.hl-date { background:var(--hl-date); }
+.hl-card { background:var(--hl-card); }
+.hint { font-size:12.5px; color:var(--primary); min-height:18px; font-weight:500; }
+.fld { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--outline-var); }
+.fld .sw { width:10px; height:28px; border-radius:4px; flex:none; }
+.fld .k { font-size:12px; color:var(--on-surface-var); }
+.fld .v { font-size:15px; }
+.fld .v.miss { color:var(--warn); font-style:italic; font-size:14px; }
+.fld .t { flex:1; min-width:0; }
+.fld select { font:inherit; font-size:14px; background:var(--surface); color:var(--on-surface); border:1px solid var(--outline); border-radius:8px; padding:4px 6px; max-width:180px; }
+.tapbtn { border:1px solid var(--outline); background:transparent; color:var(--primary); border-radius:16px; height:30px; padding:0 10px; font-size:12px; font-weight:500; white-space:nowrap; }
+.tapbtn.on { background:var(--primary); color:var(--on-primary); border-color:var(--primary); }
+.remember { display:flex; gap:10px; align-items:flex-start; background:var(--tertiary-container); color:var(--on-tertiary-container); border-radius:14px; padding:10px 12px; margin-top:12px; font-size:13px; }
+.remember input { margin-top:3px; accent-color:var(--primary); }
+.sheet .acts { display:flex; gap:8px; padding:12px 18px 16px; border-top:1px solid var(--outline-var); flex:none; }
+.sheet .acts .btn { flex:1; }
+
+/* Heads-up + snackbar */
+.headsup { position:absolute; left:8px; right:8px; top:34px; background:var(--surface-3); border-radius:20px; padding:12px 14px; z-index:30; box-shadow:0 8px 24px rgba(0,0,0,.25); transform:translateY(-140%); transition:transform .3s ease; }
+.headsup.on { transform:none; }
+.headsup .app { font-size:11.5px; color:var(--on-surface-var); display:flex; align-items:center; gap:6px; }
+.headsup .app i { width:16px; height:16px; border-radius:50%; background:var(--primary); display:inline-block; }
+.headsup b { display:block; font-size:14px; font-weight:500; margin-top:4px; }
+.headsup p { margin:2px 0 0; font-size:13px; color:var(--on-surface-var); }
+.headsup .acts { display:flex; gap:4px; margin-top:6px; }
+.snack { position:absolute; left:12px; right:12px; bottom:96px; background:var(--on-surface); color:var(--surface); border-radius:8px; padding:12px 14px; font-size:13.5px; display:flex; align-items:center; gap:10px; z-index:25; transform:translateY(20px); opacity:0; pointer-events:none; transition:.2s; }
+.snack.on { transform:none; opacity:1; pointer-events:auto; }
+.snack span { flex:1; }
+.snack button { border:0; background:transparent; color:var(--primary-container); font-weight:500; font-size:13.5px; }
+
+/* Side panel: simulator + trace */
+.side .panel { background:var(--panel); border:1px solid var(--panel-line); border-radius:16px; padding:16px 18px; margin-bottom:16px; }
+.side h2 { font-size:16px; margin:0 0 4px; }
+.side p { font-size:13.5px; color:var(--on-surface-var); margin:0 0 10px; }
+.samples { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:8px; }
+.sample { text-align:left; border:1px solid var(--panel-line); background:var(--surface-1); border-radius:12px; padding:10px 12px; }
+.sample:hover { border-color:var(--primary); }
+.sample b { display:block; font-size:13.5px; font-weight:500; }
+.sample span { display:block; font-size:12px; color:var(--on-surface-var); }
+.sample.disabled { opacity:.45; pointer-events:none; }
+.custom { display:grid; grid-template-columns:140px 1fr; gap:8px; margin-top:10px; }
+@media (max-width:560px){ .custom { grid-template-columns:1fr; } }
+.custom input, .custom textarea { font:inherit; font-size:13.5px; background:var(--surface); color:var(--on-surface); border:1px solid var(--panel-line); border-radius:10px; padding:8px 10px; width:100%; }
+.custom textarea { grid-column:1 / -1; min-height:70px; resize:vertical; }
+.trace { list-style:none; padding:0; margin:0; }
+.trace li { display:grid; grid-template-columns:108px 1fr; gap:10px; padding:7px 0; border-bottom:1px solid var(--panel-line); font-size:13px; }
+.trace li:last-child { border-bottom:0; }
+.trace .k { color:var(--on-surface-var); font-weight:500; }
+.trace .v.bad { color:var(--err); }
+.trace .v.good { color:var(--ok); }
+.jump { display:flex; flex-wrap:wrap; gap:6px; }
+.jump button { border:1px solid var(--panel-line); background:var(--surface-1); border-radius:16px; padding:4px 12px; font-size:12.5px; }
+.legend { display:flex; flex-wrap:wrap; gap:10px; font-size:12px; color:var(--on-surface-var); margin-top:6px; }
+.legend i { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-2px; margin-right:4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Bill Detection v2: auto-read due SMS without templates</h1>
+      <p>A rebuild of the "Auto-Read Due Notifications" feature. It works with no setup for most banks. When it misreads a message, you fix it by tapping words in the message instead of typing in templates.</p>
+    </div>
+    <button class="theme-btn" id="themeBtn" type="button">Toggle theme</button>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="proto">Interactive prototype</button>
+    <button role="tab" aria-selected="false" data-tab="plan">Plan</button>
+  </div>
+
+  <!-- ===================================================== PROTOTYPE -->
+  <div id="tab-proto">
+    <div class="stage">
+      <div class="phone"><div class="screen" id="screen">
+        <div class="status"><span id="clock">9:41</span><span class="dot"></span><span>5G ▮▮▮ 82%</span></div>
+
+        <!-- SETTINGS -->
+        <div class="view on" id="v-settings">
+          <div class="appbar"><h2>Settings</h2></div>
+          <div class="lbl">Preferences</div>
+          <div class="group">
+            <div class="row"><div class="lead"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.4 5.4 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8C12.92 3.04 12.46 3 12 3z"/></svg></div><div class="t"><b>Theme</b><small>System default</small></div></div>
+            <div class="row"><div class="lead"><svg viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></div><div class="t"><b>Due reminders</b><small>3 days before · 9:00 AM</small></div></div>
+          </div>
+
+          <div class="lbl">Bill detection</div>
+          <div id="settingsDetect"></div>
+
+          <div class="lbl">Data &amp; backup</div>
+          <div class="group">
+            <div class="row"><div class="lead"><svg viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg></div><div class="t"><b>Cloud sync</b><small>Synced 2 min ago</small></div></div>
+          </div>
+          <div style="height:16px"></div>
+        </div>
+
+        <!-- SETUP -->
+        <div class="view" id="v-setup">
+          <div class="appbar"><button class="ibtn" data-go="settings" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button><h2>Set up bill detection</h2></div>
+          <div class="pad" id="setupBody"></div>
+        </div>
+
+        <!-- INBOX -->
+        <div class="view" id="v-inbox">
+          <div class="appbar"><button class="ibtn" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button><h2>Detected bills</h2></div>
+          <div class="filters" id="inboxFilters"></div>
+          <div id="inboxList"></div>
+          <div style="height:12px"></div>
+        </div>
+
+        <!-- RULES -->
+        <div class="view" id="v-rules">
+          <div class="appbar"><button class="ibtn" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button><h2>Learned formats</h2></div>
+          <div class="pad">
+            <div class="card" style="font-size:13.5px;color:var(--on-surface-var)">The built-in reader handles common formats from most Indian banks. When you fix a message and choose <b>Remember</b>, Card Nudge learns that bank's format and lists it here.</div>
+          </div>
+          <div id="rulesList"></div>
+        </div>
+
+        <!-- DUES -->
+        <div class="view" id="v-dues">
+          <div class="appbar"><h2>Upcoming dues</h2></div>
+          <div id="duesBanner"></div>
+          <div id="duesList"></div>
+          <div style="height:12px"></div>
+        </div>
+
+        <div class="navbar">
+          <button data-nav="dues"><span class="ind"><svg class="ico" viewBox="0 0 24 24"><path d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"/></svg></span>Dues<span class="badge" id="navBadge" hidden></span></button>
+          <button data-nav="settings" class="on"><span class="ind"><svg class="ico" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></span>Settings</button>
+        </div>
+        <div class="gesture"><i></i></div>
+
+        <!-- Overlays -->
+        <div class="headsup" id="headsup"></div>
+        <div class="snack" id="snack"><span id="snackText"></span><button id="snackAct" type="button">Undo</button></div>
+        <div class="scrim" id="scrim"></div>
+        <div class="sheet" id="sheet"></div>
+      </div></div>
+
+      <div class="side">
+        <div class="panel">
+          <h2>1. Send a test message to the phone</h2>
+          <p>Each sample is a real-style Indian bank SMS. The phone shows what the user sees, and the engine trace below shows how the message was read. Turn on bill detection in Settings first.</p>
+          <div class="samples" id="samples"></div>
+          <div class="custom">
+            <input id="cSender" placeholder="Sender, e.g. AX-HDFCBK" value="AX-KOTAKB">
+            <textarea id="cBody">Kotak Credit Card XX7788 statement: Total Amt Due Rs.4,500.00, Min Amt Due Rs.225.00. Pay by 22 Dec 2026.</textarea>
+            <button class="btn tonal sm" id="cSend" type="button" style="grid-column:1/-1;justify-self:start">Send custom SMS</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>2. Engine trace: how the last message was read</h2>
+          <ul class="trace" id="trace"><li><span class="k">Waiting</span><span class="v muted">No message sent yet.</span></li></ul>
+          <div class="legend"><span><i style="background:var(--hl-amount)"></i>Total due</span><span><i style="background:var(--hl-min)"></i>Min due</span><span><i style="background:var(--hl-date)"></i>Due date</span><span><i style="background:var(--hl-card)"></i>Card</span></div>
+        </div>
+        <div class="panel">
+          <h2>Suggested walkthrough</h2>
+          <ol style="font-size:13.5px;padding-left:18px;margin:6px 0 10px">
+            <li>Settings › <b>Set up</b>. Finish the 2 steps. Nothing is ever added without your confirmation.</li>
+            <li>Send <b>IDFC statement</b> and tap <b>Add</b> on the heads-up notification. Then send <b>IDFC reminder</b>. It is recognised as already tracked.</li>
+            <li>Send <b>ICICI statement</b>. It has no card number and you own two ICICI cards, so the app asks which card.</li>
+            <li>Send <b>Axis (odd format)</b>. It has no ₹ symbol, so the amount is missing. Open it, tap <b>Tap in message</b> next to Total due, tap <code>3,250.00</code>, keep <b>Remember</b> on, and add it.</li>
+            <li>Send <b>Axis next month</b>. It is read automatically using the format you just taught.</li>
+            <li>Add the <b>HDFC bill</b> (₹15,432.50), then send <b>HDFC part payment</b> (₹10,000) and choose <b>Record</b>. The Dues tab shows "Partially paid", with ₹5,432.50 left.</li>
+            <li><b>OTP</b> and <b>WhatsApp</b> show how noise is ignored.</li>
+          </ol>
+          <div class="jump" id="jump"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================== PLAN -->
+  <div id="tab-plan" hidden>
+    <div class="plan">
+      <section>
+        <h2>1. Problems with the current version</h2>
+        <p class="muted">Based on <code>template_builder_screen.dart</code>, <code>notification_parser_engine.dart</code>, <code>notification_template_storage.dart</code> and <code>CardNotificationListener.kt</code>.</p>
+        <div class="grid2">
+          <div class="tile"><b>Setup means writing regex</b><span>Each template has about 10 text fields: keywords, package, and a prefix, suffix and regex for each of amount, card and date. Users have to know the exact characters around every value.</span></div>
+          <div class="tile"><b>Templates go first, the smart part second</b><span>Nothing is parsed until a template matches. A bank with no template is silently ignored, so out of the box only IDFC works.</span></div>
+          <div class="tile"><b>Three screens for one job</b><span>The templates list, the template builder and the captured feed are separate. The feed is an audit log the user can't act on.</span></div>
+          <div class="tile"><b>Dues are added without the user seeing them</b><span>Dues are created with no confirmation and no undo. When the card can't be matched, the message only appears in the log and the user never finds out.</span></div>
+          <div class="tile"><b>Every notification is captured</b><span>The listener saves notifications from <i>every</i> app (WhatsApp, Gmail…) into a 100-item buffer. This is a privacy problem, and bank SMS get pushed out of the buffer by chat noise.</span></div>
+          <div class="tile"><b>Messages can be lost</b><span><code>getAndClearBuffer</code> clears native storage before Dart saves the items. A crash in between loses them. Messages are only processed when the app is opened.</span></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>2. Principles</h2>
+        <div class="grid4">
+          <div class="tile"><b>Works with no setup</b><span>A built-in reader covers common Indian bank formats. Templates are no longer required.</span></div>
+          <div class="tile"><b>Fix by tapping</b><span>When a value is wrong, the user taps it in the message. Users never see prefix, suffix or regex fields.</span></div>
+          <div class="tile"><b>The user always confirms</b><span>Nothing is added or marked paid without the user confirming it, with one tap from the notification. Every confirmed change also has an Undo.</span></div>
+          <div class="tile"><b>Private</b><span>Only messages from SMS apps and bank apps that contain finance words are captured. Everything stays on the device.</span></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>3. User flows</h2>
+        <h3>Setup: 2 steps, under 20 seconds</h3>
+        <ol>
+          <li><b>What it does</b>: four short points (works with no setup, stays on the phone, you confirm everything, easy to correct), then Continue.</li>
+          <li><b>Allow access</b>: a deep link to the Notification access screen (and an optional battery-optimisation exemption). The step completes on its own when the user comes back. Then Done.</li>
+        </ol>
+        <h3>Daily use</h3>
+        <ul>
+          <li>A bank SMS arrives and Card Nudge posts its own notification: <i>"Bill found · ₹11,000 for FIRST WOW ••0715, due 1 Nov"</i> with <b>Add</b> and <b>Review</b> actions. After the user confirms, a snackbar offers <b>Undo</b>.</li>
+          <li>For a payment confirmation, the notification says whether it pays the bill in full or in part, for example <i>"Partial payment found: ₹10,000 · ₹5,432.50 left"</i>, with <b>Record</b> and <b>Review</b> actions.</li>
+          <li>The Dues tab shows a banner, <i>"2 bills need a look"</i>, linking to the <b>Detected bills</b> inbox. The inbox replaces the captured feed.</li>
+          <li>Reminders for a bill that is already tracked are grouped as "Reminder · already tracked". They don't create duplicates or interrupt the user.</li>
+        </ul>
+        <h3>Fixing a wrong read (replaces the template builder)</h3>
+        <ol>
+          <li>Open the item. The message is shown with each detected value highlighted in its field's colour.</li>
+          <li>Next to the wrong or missing field, tap <b>Tap in message</b>, then tap the right word. Card is a dropdown of the user's cards.</li>
+          <li><b>Remember how to read [Bank] messages</b> is on by default. It saves a learned format: the 1–2 words before each value (for example <code>"amount due"</code>), scoped to the sender. This is created internally and never shown as text to edit.</li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>4. Engine pipeline</h2>
+        <div class="pipe">
+          <div class="st"><b>Capture</b>Native filter: SMS apps and bank or payment apps, with finance words. Everything else is dropped.</div>
+          <div class="st"><b>Normalise</b>₹ / INR / Rs. are unified, whitespace collapsed, and the sender mapped to a bank.</div>
+          <div class="st"><b>Classify</b>Statement · Reminder · Payment received · Ignore (OTP, spends, offers)</div>
+          <div class="st"><b>Extract</b>Learned format for this sender first, then the built-in reader. Each field gets a confidence score.</div>
+          <div class="st"><b>Match card</b>Last 4 digits, then the bank (if the user has only one card there), then ask the user.</div>
+          <div class="st"><b>Dedupe</b>Same card, due date within ±15 days: treated as a reminder, nothing is created.</div>
+          <div class="st"><b>Ask</b>Always ask the user to confirm. If everything was read, Add can be tapped from the notification. If anything is missing, the review sheet opens.</div>
+          <div class="st"><b>Apply</b>Payments add to <code>paidAmount</code>. If the amount is less than what's due, the bill becomes Partially paid.</div>
+        </div>
+        <h3>How the built-in reader finds each field</h3>
+        <div class="tbl-wrap"><table>
+          <tr><th>Field</th><th>How it is found</th><th>Examples handled</th></tr>
+          <tr><td>Total due</td><td>A currency amount whose preceding words include total / TAD / amt due / payable / outstanding / payment of. If none is labelled, the largest amount that isn't a minimum.</td><td><code>Total Due: INR 11,000.00</code>, <code>TAD of Rs.11000.00</code></td></tr>
+          <tr><td>Min due</td><td>A currency amount whose preceding words include min / MAD / minimum.</td><td><code>Min Due: INR 220.00</code>, <code>MinAmt INR412</code></td></tr>
+          <tr><td>Card</td><td><code>XX1234</code>, <code>**1234</code>, <code>x1234</code>, <code>ending (with/in) 1234</code></td><td><code>Card XX0715</code>, <code>card ending 5678</code></td></tr>
+          <tr><td>Due date</td><td>dd-mm-yyyy, dd/mm/yy, dd Mon yyyy, dd-Mon, 20Dec. Dates near "due / by / pay" are preferred. A missing year is taken as the next occurrence.</td><td><code>01-11-2026</code>, <code>01 Nov 2026</code>, <code>15-Dec</code></td></tr>
+          <tr><td>Intent</td><td>Keyword sets checked in priority order. Payment received comes before ignore, so autopay success messages are not dropped.</td><td>OTP and "spent at" alerts are ignored</td></tr>
+        </table></div>
+      </section>
+
+      <section>
+        <h2>5. Data model and code changes</h2>
+        <div class="tbl-wrap"><table>
+          <tr><th></th><th>Item</th><th>Notes</th></tr>
+          <tr><td><span class="pill old">remove</span></td><td><code>NotificationTemplateModel</code> (32), <code>TokenExtractionRule</code> (31), <code>template_builder_screen.dart</code>, <code>notification_templates_screen.dart</code>, <code>notification_template_provider/storage</code></td><td>The feature is off by default and ships only an IDFC sample, so the old boxes are deleted on upgrade. Hive type IDs 31/32 are retired and not reused.</td></tr>
+          <tr><td><span class="pill old">merge</span></td><td><code>RawNotificationModel</code> + <code>NotificationLogModel</code> → <code>DetectedMessageModel</code></td><td>One record per message: sender, body, receivedAt, intent, fields (value + start/end + confidence), cardId, status (<code>needsReview / added / paid / reminder / ignored / dismissed</code>), paymentId. This drives both the inbox and undo.</td></tr>
+          <tr><td><span class="pill new">new</span></td><td><code>LearnedFormatModel</code></td><td><code>bankKey, senderPattern, anchors {total, min, date, card: before-words}, learnedAt, hitCount</code>. Created only by the "Remember" toggle.</td></tr>
+          <tr><td><span class="pill new">new</span></td><td><code>bill_reader.dart</code> (pure Dart)</td><td>Classify, extract, matchCard, dedupe. Has no Flutter or Hive imports so it is easy to unit-test. Replaces <code>notification_parser_engine.dart</code>.</td></tr>
+          <tr><td><span class="pill new">change</span></td><td><code>SettingsModel</code></td><td>Keep <code>notificationScanningEnabled</code> as the on/off switch. Rename <code>notificationAutoMarkPaid</code> to <code>billDetectionPayments</code> (whether to suggest payments). There is no auto mode.</td></tr>
+          <tr><td><span class="pill new">reuse</span></td><td><code>PaymentModel</code></td><td>No new fields. A confirmed payment adds to <code>paidAmount</code>. <code>isPaid</code> is set only when <code>paidAmount ≥ statementAmount</code>. Otherwise the existing <code>isPartiallyPaid</code> and <code>remainingAmount</code> getters drive the "Partially paid" UI. Undo subtracts the same amount again.</td></tr>
+          <tr><td><span class="pill new">change</span></td><td><code>CardNotificationListener.kt</code></td><td>Add a package allowlist (default SMS app via <code>Telephony.Sms.getDefaultSmsPackage</code>, plus known bank and CRED apps) and a finance-word pre-filter. Raise the buffer limit to 300 and acknowledge items by ID after Dart saves them. Post the "Bill found" notification from native code so it works while the app is closed (a lightweight Kotlin classifier; the full parse runs in Dart on Add/open).</td></tr>
+          <tr><td><span class="pill new">new</span></td><td>Screens</td><td><code>bill_detection_setup_sheet.dart</code>, <code>detected_bills_screen.dart</code> (inbox), <code>bill_review_sheet.dart</code> (tap-to-fix), <code>learned_formats_screen.dart</code>, a Dues banner, and a Settings section.</td></tr>
+        </table></div>
+      </section>
+
+      <section>
+        <h2>6. Delivery phases</h2>
+        <div class="tbl-wrap"><table>
+          <tr><th>Phase</th><th>Scope</th><th>Done when</th></tr>
+          <tr><td>P1 Reader</td><td><code>bill_reader.dart</code> and a fixture corpus <code>test/fixtures/sms/&lt;bank&gt;/*.txt</code> with expected JSON</td><td>≥ 90% of fields correct across IDFC, HDFC, SBI, ICICI, Axis, Kotak, AU, OneCard and CRED fixtures, and 0 noise messages (OTP, spends, promos) produce a bill</td></tr>
+          <tr><td>P2 Capture</td><td>Listener allowlist and pre-filter, ack-based buffer, <code>DetectedMessageModel</code>, migration</td><td>No messages from non-finance apps are saved, and a crash between fetch and save loses nothing</td></tr>
+          <tr><td>P3 UI</td><td>Setup sheet, inbox, review sheet with tap-to-fix, Dues banner, Settings section, snackbar undo</td><td>The walkthrough in this prototype works end to end on a device</td></tr>
+          <tr><td>P4 Learn</td><td><code>LearnedFormatModel</code>, Remember toggle, Learned formats screen</td><td>A taught Axis-style format is read on the next message with no user action</td></tr>
+          <tr><td>P5 Background</td><td>Native "Bill found" / "Payment found" notification with Add (or Record) / Review actions</td><td>A bill can be confirmed from the notification shade without opening the app</td></tr>
+          <tr><td>Cleanup</td><td>Delete the old template code, l10n strings and Hive adapters. Update the en and hi strings.</td><td><code>flutter analyze</code> is clean and the tests pass</td></tr>
+        </table></div>
+      </section>
+
+      <section>
+        <h2>7. Decided</h2>
+        <ul>
+          <li><b>Importing old SMS is out of scope.</b> Only messages that arrive after setup are read, through notification access. The app never requests <code>READ_SMS</code>, so there is no Play Store SMS-permission review.</li>
+          <li><b>Always review, no auto mode.</b> Every detected bill and payment waits for the user to confirm it. If everything was read, that's one tap on the notification.</li>
+          <li><b>Partial payments.</b> A payment smaller than what's due is recorded as a partial payment. The bill stays open, shows "Partially paid", and lists the remaining balance. Later payments add up until the bill is fully paid.</li>
+        </ul>
+        <h2 style="margin-top:16px">8. Open questions</h2>
+        <ul>
+          <li><b>Cloud sync of learned formats.</b> They contain no personal data (anchors only), so syncing them through Supabase is probably safe.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ---------- Theme ----------
+  const root = document.documentElement;
+  document.getElementById('themeBtn').onclick = () => {
+    const cur = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    root.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+  };
+  // ---------- Tabs ----------
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+    document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b));
+    document.getElementById('tab-proto').hidden = b.dataset.tab !== 'proto';
+    document.getElementById('tab-plan').hidden = b.dataset.tab !== 'plan';
+  });
+
+  // ---------- Mock data ----------
+  const TODAY = new Date(2026, 10, 10);
+  const CARDS = [
+    { id:'idfc', bank:'idfc', name:'FIRST WOW!', l4:'0715', bg:'linear-gradient(135deg,#9b1b30,#3a0a14)' },
+    { id:'hdfc', bank:'hdfc', name:'HDFC Regalia', l4:'1234', bg:'linear-gradient(135deg,#123a7a,#0a1a38)' },
+    { id:'sbi',  bank:'sbi',  name:'SBI SimplyCLICK', l4:'5678', bg:'linear-gradient(135deg,#1d6fa5,#0b2f48)' },
+    { id:'icA',  bank:'icici',name:'ICICI Amazon Pay', l4:'4321', bg:'linear-gradient(135deg,#a34a12,#3d1a05)' },
+    { id:'icC',  bank:'icici',name:'ICICI Coral', l4:'9012', bg:'linear-gradient(135deg,#8a3b1c,#2e1209)' },
+    { id:'axis', bank:'axis', name:'Axis Flipkart', l4:'4455', bg:'linear-gradient(135deg,#7a1240,#2a0616)' },
+    { id:'kotak',bank:'kotak',name:'Kotak League', l4:'7788', bg:'linear-gradient(135deg,#b3122e,#3f0610)' },
+  ];
+  const BANKS = { idfc:'IDFC FIRST', hdfc:'HDFC Bank', sbi:'SBI Card', icici:'ICICI Bank', axis:'Axis Bank', kotak:'Kotak' };
+  const SAMPLES = [
+    { key:'idfc1', label:'IDFC statement', note:'Creates a due', app:'Messages', sender:'VM-IDFCFB', body:'The eStatement for your FIRST WOW! Credit Card XX0715 is here https://idfcfr.in/IDFCFB/x7 Payment Due by 01-12-2026 Min Due: INR 220.00 Total Due: INR 11,000.00 Click to pay: https://idfcfr.in/p IDFC FIRST Bank' },
+    { key:'idfc2', label:'IDFC reminder (TAD)', note:'Already tracked', app:'Messages', sender:'VM-IDFCFB', body:'TAD of Rs.11000.00 is due on your IDFC FIRST Bank Credit Card XX0715 on 01 Dec 2026. Ensure linked A/c has funds for Auto Pay (MAD/TAD: Min/Total Amt Due). IDFC FIRST Bank' },
+    { key:'hdfc', label:'HDFC bill', note:'Creates a due', app:'Messages', sender:'AX-HDFCBK', body:'HDFC Bank: Your Credit Card XX1234 payment of Rs.15,432.50 is due on 15-Dec-2026. Min due: Rs.770.00. Pay now via NetBanking.' },
+    { key:'icici', label:'ICICI statement', note:'Which card? (no last 4 digits)', app:'Messages', sender:'JD-ICICIB', body:'ICICI Bank: Your credit card statement is generated. Total amount due Rs 6,120.00, minimum due Rs 310.00. Pay by 18-Dec-2026 to avoid charges.' },
+    { key:'axis1', label:'Axis (odd format)', note:'Needs a tap to fix', app:'Messages', sender:'BZ-AXISBK', body:'AXIS BANK: Card no. XX4455 statement ready. Amount due 3,250.00 / min 162.50 by 05/12/2026. Ignore if paid.' },
+    { key:'axis2', label:'Axis next month', note:'Uses the learned format', app:'Messages', sender:'BZ-AXISBK', body:'AXIS BANK: Card no. XX4455 statement ready. Amount due 2,980.00 / min 149.00 by 05/01/2027. Ignore if paid.' },
+    { key:'hdfcpart', label:'HDFC part payment', note:'Partial payment', app:'Messages', sender:'AX-HDFCBK', body:'HDFC Bank: Payment of Rs.10,000.00 received on your Credit Card XX1234 on 12-11-2026. Thank you.' },
+    { key:'cred', label:'CRED payment', note:'Pays the bill (or the rest of it)', app:'CRED', sender:'CRED', body:'Your bill payment of Rs.15,432.50 towards HDFC Bank Credit Card XX1234 was successful.' },
+    { key:'otp', label:'OTP / spend alert', note:'Ignored', app:'Messages', sender:'AX-HDFCBK', body:'482913 is your OTP for txn of Rs 2,000.00 at AMAZON on HDFC Bank Card XX1234. Do not share.' },
+    { key:'wa', label:'WhatsApp chat', note:'Never captured', app:'WhatsApp', sender:'Rahul', body:'bro did you pay the 11000 bill yet?' },
+  ];
+
+  // ---------- State ----------
+  const S = {
+    enabled:false, markPaid:true, setupStep:0, access:false,
+    items:[], rules:{}, filter:'all', view:'settings', prev:[],
+    dues:[{ id:'d0', cardId:'sbi', amount:8245, paidAmount:0, min:412.25, due:new Date(2026,11,20), paid:false, source:'manual' }],
+    openId:null, armed:null, seq:0,
+  };
+
+  // ---------- Helpers ----------
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const money = n => '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  const MONS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const fdate = d => String(d.getDate()).padStart(2,'0') + ' ' + MONS[d.getMonth()] + ' ' + d.getFullYear();
+  const card = id => CARDS.find(c => c.id === id);
+  const cardLabel = c => c.name + ' ••' + c.l4;
+
+  // ---------- Built-in reader (prototype of bill_reader.dart) ----------
+  const CUR = /(?:₹|INR|Rs\.?)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/gi;
+  function findAmounts(t) {
+    const out = []; let m; CUR.lastIndex = 0;
+    while ((m = CUR.exec(t))) {
+      const s = m.index + m[0].lastIndexOf(m[1]);
+      const before = t.slice(Math.max(0, m.index - 24), m.index).toLowerCase();
+      const tail14 = before.slice(-14);
+      const isMin = /\bmin|\bmad\b|minimum/.test(tail14);
+      const isTotal = !isMin && /total|\btad\b|amt due|amount due|payable|outstanding|payment of|bill of/.test(before.slice(-22));
+      out.push({ num: parseFloat(m[1].replace(/,/g, '')), start:s, end:s + m[1].length, isMin, isTotal });
+    }
+    return out;
+  }
+  const MONRE = 'jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec';
+  function inferYear(d, m) { let y = TODAY.getFullYear(); const dt = new Date(y, m, d); if (dt < new Date(TODAY - 30 * 864e5)) y++; return y; }
+  function findDates(t, offset = 0) {
+    const out = []; let m;
+    const r1 = /\b(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4}|\d{2})\b/g;
+    while ((m = r1.exec(t))) { let y = +m[3]; if (y < 100) y += 2000; const mo = +m[2]; if (mo >= 1 && mo <= 12 && +m[1] <= 31) out.push({ date:new Date(y, mo - 1, +m[1]), start:m.index + offset, end:m.index + m[0].length + offset }); }
+    const r2 = new RegExp('\\b(\\d{1,2})[-\\s]?(' + MONRE + ')[a-z]*\\.?(?:[-,\\s]+(\\d{4}|\\d{2})\\b)?', 'gi');
+    while ((m = r2.exec(t))) { const mo = MONS.findIndex(x => x.toLowerCase() === m[2].toLowerCase()); let y = m[3] ? +m[3] : inferYear(+m[1], mo); if (y < 100) y += 2000; out.push({ date:new Date(y, mo, +m[1]), start:m.index + offset, end:m.index + m[0].length + offset }); }
+    for (const d of out) d.near = /due|\bby\b|pay/i.test(t.slice(Math.max(0, d.start - offset - 22), d.start - offset));
+    return out.sort((a, b) => a.start - b.start);
+  }
+  function findCard(t) {
+    const m = /(?:\bxx+|\*{2,}|\bx|ending(?:\s+(?:with|in))?)\s*(\d{4})\b/i.exec(t);
+    if (!m) return null; const s = m.index + m[0].lastIndexOf(m[1]); return { l4:m[1], start:s, end:s + 4 };
+  }
+  function classify(t) {
+    const s = t.toLowerCase();
+    if (/\botp\b|one[- ]time password|verification code/.test(s)) return 'ignore';
+    if (/(payment|amount) of .{0,40}(received|credited)|received (your )?payment|thank you for (your|the) payment|payment .{0,70}(successful|was received)/.test(s)) return 'paid';
+    if (/(spent|debited|txn|transaction).{0,40}\bat\b|cashback|offer|pre-?approved|upgrade now/.test(s)) return 'ignore';
+    if (/statement|e-?statement|bill (is )?generated/.test(s)) return 'statement';
+    if (/\bdue\b|\btad\b|\bmad\b|pay by|auto ?pay/.test(s)) return 'reminder';
+    return 'ignore';
+  }
+  function bankOf(sender, t) {
+    const s = (sender + ' ' + t).toLowerCase();
+    for (const k of ['idfc','hdfc','icici','axis','kotak']) if (s.includes(k)) return k;
+    if (/\bsbi/.test(s)) return 'sbi';
+    return null;
+  }
+  // Learned format: value found right after the anchor words
+  function byAnchor(t, anchor, kind) {
+    const i = t.toLowerCase().indexOf(anchor); if (i < 0) return null;
+    const from = i + anchor.length, win = t.slice(from, from + 32);
+    if (kind === 'date') { const d = findDates(win, from)[0]; return d || null; }
+    const re = kind === 'card' ? /(\d{4})/ : /([0-9][0-9,]*(?:\.[0-9]{1,2})?)/;
+    const m = re.exec(win); if (!m) return null;
+    const s = from + m.index;
+    return kind === 'card' ? { l4:m[1], start:s, end:s + 4 } : { num:parseFloat(m[1].replace(/,/g,'')), start:s, end:s + m[1].length };
+  }
+
+  const FINANCE = /card|due|bill|statement|payment|rs\.?|inr|₹|amount|a\/c/i;
+  const CAPTURE_APPS = ['Messages', 'CRED'];
+
+  function read(sender, app, body) {
+    const trace = [];
+    if (!CAPTURE_APPS.includes(app) || !FINANCE.test(body)) {
+      trace.push(['Capture', 'Dropped in native code: ' + (CAPTURE_APPS.includes(app) ? 'no finance words' : app + ' is not an SMS or bank app') + '. Nothing is saved.', 'bad']);
+      return { captured:false, trace };
+    }
+    trace.push(['Capture', app + ' · ' + sender + ' passed the allowlist and finance-word filter', 'good']);
+    const bank = bankOf(sender, body);
+    trace.push(['Sender', bank ? BANKS[bank] : 'Unknown bank']);
+    const intent = classify(body);
+    const intentLabel = { statement:'Statement', reminder:'Reminder', paid:'Payment received', ignore:'Not a bill (ignored)' }[intent];
+    trace.push(['Classify', intentLabel, intent === 'ignore' ? 'bad' : 'good']);
+    const f = { total:null, min:null, date:null, card:null };
+    let via = 'built-in reader';
+    if (intent !== 'ignore') {
+      const rule = bank && S.rules[bank];
+      if (rule) {
+        via = 'learned ' + BANKS[bank] + ' format';
+        if (rule.total) f.total = byAnchor(body, rule.total, 'amount');
+        if (rule.min) f.min = byAnchor(body, rule.min, 'amount');
+        if (rule.date) f.date = byAnchor(body, rule.date, 'date');
+        if (rule.card) f.card = byAnchor(body, rule.card, 'card');
+      }
+      const am = findAmounts(body);
+      f.total = f.total || am.find(a => a.isTotal) || am.filter(a => !a.isMin).sort((a, b) => b.num - a.num)[0] || null;
+      f.min = f.min || am.find(a => a.isMin && a !== f.total) || null;
+      const ds = findDates(body); f.date = f.date || ds.find(d => d.near) || ds[ds.length - 1] || null;
+      f.card = f.card || findCard(body);
+      trace.push(['Extract (' + (via.startsWith('learned') ? 'learned' : 'built-in') + ')',
+        'Total ' + (f.total ? money(f.total.num) : '—') + ' · Min ' + (f.min ? money(f.min.num) : '—') + ' · Due ' + (f.date ? fdate(f.date.date) : '—') + ' · Card ' + (f.card ? '••' + f.card.l4 : '—'),
+        f.total ? 'good' : 'bad']);
+    }
+    // Card match
+    let cardId = null, cardHow = '';
+    if (intent !== 'ignore') {
+      if (f.card) { const c = CARDS.find(c => c.l4 === f.card.l4); if (c) { cardId = c.id; cardHow = 'last 4 digits'; } }
+      if (!cardId && bank) { const cs = CARDS.filter(c => c.bank === bank); if (cs.length === 1) { cardId = cs[0].id; cardHow = 'only ' + BANKS[bank] + ' card'; } else if (cs.length > 1) cardHow = cs.length + ' ' + BANKS[bank] + ' cards: ask the user'; }
+      trace.push(['Match card', cardId ? cardLabel(card(cardId)) + ' (' + cardHow + ')' : (cardHow || 'No card matched'), cardId ? 'good' : 'bad']);
+    }
+    return { captured:true, bank, intent, f, cardId, via, trace };
+  }
+
+  // Dedupe + decision
+  function decide(r) {
+    if (r.intent === 'ignore') return { status:'ignored', why:'Not a bill message' };
+    const complete = r.cardId && r.f.total && (r.intent === 'paid' || r.f.date);
+    if (r.intent === 'paid') {
+      if (!S.markPaid) return { status:'ignored', why:'Marking bills paid is turned off' };
+      if (!complete) return { status:'review', why:'Card or amount unclear' };
+      const d = S.dues.find(d => d.cardId === r.cardId && !d.paid);
+      if (!d) return { status:'info', why:'No unpaid bill for this card' };
+      const left = d.amount - d.paidAmount - r.f.total.num;
+      return { status:'review', why: left > 0.01 ? 'Partial payment: ' + money(left) + ' will be left. Confirm to record it.' : 'Pays the bill in full. Confirm to mark it paid.', dueId:d.id };
+    }
+    if (r.cardId && r.f.date) {
+      const ex = S.dues.find(d => d.cardId === r.cardId && Math.abs(d.due - r.f.date.date) <= 15 * 864e5);
+      if (ex) return { status:'reminder', why: ex.paid ? 'This cycle is already paid' : 'Already tracked: due on ' + fdate(ex.due), dueId:ex.id };
+    }
+    if (!complete) return { status:'review', why: !r.cardId ? 'Which card?' : !r.f.total ? 'Amount not found' : 'Due date not found' };
+    return { status:'review', why:'Everything was read. Confirm to add it.' };
+  }
+
+  // ---------- Actions ----------
+  function receive(sample) {
+    if (!S.enabled) { toast('Turn on bill detection in Settings first'); return; }
+    const r = read(sample.sender, sample.app, sample.body);
+    if (!r.captured) { renderTrace(r.trace); return; }
+    const item = { id:'m' + (++S.seq), sender:sample.sender, app:sample.app, body:sample.body, at:new Date(), ...r, taught:{} };
+    const dcs = decide(item);
+    Object.assign(item, dcs);
+    r.trace.push(['Dedupe', dcs.status === 'reminder' ? dcs.why + '. Nothing created.' : 'No existing bill in ±15 days', dcs.status === 'reminder' ? 'good' : '']);
+    r.trace.push(['Decide', statusText(item) + ' · ' + dcs.why, dcs.status === 'review' ? '' : 'good']);
+    S.items.unshift(item);
+    renderTrace(r.trace);
+    notify(item);
+    render();
+  }
+  function applyAdd(item, silent) {
+    const d = { id:'d' + item.id, cardId:item.cardId, amount:item.f.total.num, paidAmount:0, min:item.f.min ? item.f.min.num : null, due:item.f.date.date, paid:false, source:'sms' };
+    S.dues.push(d); item.status = 'added'; item.dueId = d.id;
+    if (!silent) snack('Added ' + money(d.amount) + ' due for ' + card(d.cardId).name, () => undo(item));
+  }
+  function applyPaid(item, silent) {
+    const d = S.dues.find(x => x.id === item.dueId) || S.dues.find(x => x.cardId === item.cardId && !x.paid);
+    if (!d) { item.status = 'info'; item.why = 'No unpaid bill for this card'; return; }
+    const amt = item.f.total.num;
+    d.paidAmount += amt; item.paidApplied = amt; item.dueId = d.id;
+    const left = d.amount - d.paidAmount;
+    if (left > 0.01) { item.status = 'partial'; item.why = money(left) + ' still due on ' + fdate(d.due); }
+    else { d.paid = true; item.status = 'paid'; }
+    if (!silent) snack(item.status === 'partial' ? 'Partial payment recorded · ' + money(left) + ' left' : card(d.cardId).name + ' marked paid', () => undo(item));
+  }
+  function undo(item) {
+    if (item.status === 'added') S.dues = S.dues.filter(d => d.id !== item.dueId);
+    if (item.status === 'paid' || item.status === 'partial') { const d = S.dues.find(d => d.id === item.dueId); if (d) { d.paidAmount -= item.paidApplied || 0; d.paid = false; } }
+    item.status = 'review'; item.why = 'Undone: review again'; render();
+  }
+  function statusText(it) {
+    return { review:'Needs a look', added:'Added to dues', paid:'Marked paid', partial:'Partial payment', reminder:'Reminder · already tracked', ignored:'Ignored', info:'Payment noted', dismissed:'Dismissed' }[it.status];
+  }
+
+  // ---------- Notifications ----------
+  let huTimer, snTimer;
+  function notify(it) {
+    if (it.status !== 'review') return;
+    const c = it.cardId && card(it.cardId);
+    const amt = it.f.total ? money(it.f.total.num) : 'Amount unclear';
+    let title, text, acts;
+    if (it.intent === 'paid') { const part = /^Partial/.test(it.why); title = (part ? 'Partial payment found: ' : 'Payment found: ') + amt; text = c ? cardLabel(c) + (part ? ' · ' + it.why.replace(/^Partial payment: /, '').replace(/ Confirm.*$/, '') : ' · pays the bill in full') : 'Which card was paid?'; acts = c && it.f.total ? [[part ? 'Record' : 'Mark paid','add'],['Review','open']] : [['Review','open']]; }
+    else { title = 'Bill found: ' + amt; text = (c ? cardLabel(c) : 'Which card?') + (it.f.date ? ' · due ' + fdate(it.f.date.date) : ''); acts = (c && it.f.total && it.f.date) ? [['Add','add'],['Review','open']] : [['Review','open']]; }
+    const hu = $('headsup');
+    hu.innerHTML = '<div class="app"><i></i>Card Nudge · now</div><b>' + esc(title) + '</b><p>' + esc(text) + '</p><div class="acts">' + acts.map(a => '<button class="btn text sm" data-hu="' + a[1] + '">' + a[0] + '</button>').join('') + '</div>';
+    hu.querySelectorAll('[data-hu]').forEach(b => b.onclick = () => {
+      hu.classList.remove('on');
+      if (b.dataset.hu === 'undo') undo(it);
+      if (b.dataset.hu === 'open') { go('inbox'); openSheet(it.id); }
+      if (b.dataset.hu === 'add') { it.intent === 'paid' ? applyPaid(it) : applyAdd(it); }
+      render();
+    });
+    hu.classList.add('on'); clearTimeout(huTimer); huTimer = setTimeout(() => hu.classList.remove('on'), 6000);
+  }
+  function snack(text, onUndo) {
+    $('snackText').textContent = text; const a = $('snackAct');
+    a.hidden = !onUndo; a.onclick = () => { $('snack').classList.remove('on'); onUndo && onUndo(); };
+    $('snack').classList.add('on'); clearTimeout(snTimer); snTimer = setTimeout(() => $('snack').classList.remove('on'), 4000);
+  }
+  function toast(t) { snack(t, null); }
+
+  // ---------- Navigation ----------
+  function go(v, isBack) {
+    if (!isBack && S.view !== v) S.prev.push(S.view);
+    S.view = v;
+    document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
+    document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === v || (v !== 'dues' && b.dataset.nav === 'settings')));
+    $('v-' + v).scrollTop = 0;
+    render();
+  }
+  document.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => { S.prev = []; go(b.dataset.nav); });
+  document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => go(S.prev.pop() || 'settings', true));
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+
+  // ---------- Renderers ----------
+  const I = {
+    msg:'<svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/></svg>',
+    inbox:'<svg viewBox="0 0 24 24"><path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 12h-4a3 3 0 0 1-6 0H5V5h14v10z"/></svg>',
+    learn:'<svg viewBox="0 0 24 24"><path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z"/></svg>',
+    lock:'<svg viewBox="0 0 24 24"><path d="M18 8h-1V6A5 5 0 0 0 7 6v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm3.1-9H8.9V6a3.1 3.1 0 0 1 6.2 0v2z"/></svg>',
+    bolt:'<svg viewBox="0 0 24 24"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>',
+    touch:'<svg viewBox="0 0 24 24"><path d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74a4.5 4.5 0 0 0-9 0c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6a1.5 1.5 0 0 0-3 0v10.74l-3.43-.72a1.12 1.12 0 0 0-1.01 1.89l4.01 4.01c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg>',
+    check:'<svg viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>',
+    bell:'<svg viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>',
+    chev:'<svg class="chev" viewBox="0 0 24 24"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>',
+  };
+  const reviewCount = () => S.items.filter(i => i.status === 'review').length;
+
+  function renderSettings() {
+    const el = $('settingsDetect');
+    if (!S.enabled) {
+      el.innerHTML = '<div class="group"><div class="row" style="align-items:flex-start"><div class="lead">' + I.msg + '</div><div class="t"><b>Auto-detect bills from SMS</b><small>Card Nudge reads bank messages on your phone and adds dues for you. No setup needed for most banks.</small><div style="margin-top:10px"><button class="btn filled sm" id="setupBtn">Set up</button></div></div></div></div>';
+      $('setupBtn').onclick = () => { S.setupStep = 0; go('setup'); };
+      return;
+    }
+    const n = reviewCount();
+    el.innerHTML = '<div class="group">' +
+      '<button class="row" id="tglDetect"><div class="lead">' + I.msg + '</div><div class="t"><b>Auto-detect bills</b><small>On · reads SMS and bank apps on this phone</small></div><span class="switch on"></span></button>' +
+      '<button class="row" id="tglPaid"><div class="lead">' + I.check + '</div><div class="t"><b>Detect payments</b><small>Suggest marking bills paid, fully or partly, from bank, CRED and UPI confirmations</small></div><span class="switch ' + (S.markPaid ? 'on' : '') + '"></span></button>' +
+      '<button class="row" data-open="inbox"><div class="lead">' + I.inbox + '</div><div class="t"><b>Detected bills</b><small>' + (n ? n + ' need a look' : S.items.length + ' messages read') + '</small></div>' + (n ? '<span class="chip warn">' + n + '</span>' : '') + I.chev + '</button>' +
+      '<button class="row" data-open="rules"><div class="lead">' + I.learn + '</div><div class="t"><b>Learned formats</b><small>' + (Object.keys(S.rules).length || 'None yet') + (Object.keys(S.rules).length ? ' bank' + (Object.keys(S.rules).length > 1 ? 's' : '') : '') + '</small></div>' + I.chev + '</button>' +
+      '</div>';
+    $('tglDetect').onclick = () => { S.enabled = false; render(); };
+    $('tglPaid').onclick = () => { S.markPaid = !S.markPaid; render(); };
+    el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => go(b.dataset.open));
+  }
+
+  function renderSetup() {
+    const st = S.setupStep, el = $('setupBody');
+    const bar = '<div class="steps">' + [0,1].map(i => '<i class="' + (i <= st ? 'on' : '') + '"></i>').join('') + '</div>';
+    if (st === 0) {
+      el.innerHTML = bar + '<div class="hero">' + I.msg + '</div><h3 style="font-size:22px;font-weight:400;margin:0 0 8px">Let your bank SMS fill in your dues</h3>' +
+        '<div class="bullet"><div class="lead">' + I.bolt + '</div><div><b>Works with no setup</b><span>Statements, reminders and payment confirmations from most banks are read automatically.</span></div></div>' +
+        '<div class="bullet"><div class="lead">' + I.lock + '</div><div><b>Stays on your phone</b><span>Only bank and payment messages are read. Chats and OTPs are skipped and never saved.</span></div></div>' +
+        '<div class="bullet"><div class="lead">' + I.check + '</div><div><b>You stay in control</b><span>Nothing is added or marked paid until you confirm it. That takes one tap from the notification.</span></div></div>' +
+        '<div class="bullet"><div class="lead">' + I.touch + '</div><div><b>Easy to correct</b><span>If something is read wrong, tap the right word in the message.</span></div></div>' +
+        '<button class="btn filled block" id="stNext" style="margin-top:16px">Continue</button>';
+    } else if (st === 1) {
+      el.innerHTML = bar + '<div class="hero">' + I.bell + '</div><h3 style="font-size:22px;font-weight:400;margin:0 0 8px">Allow notification access</h3>' +
+        '<p style="font-size:14px;color:var(--on-surface-var);margin:0 0 14px">Android will open a settings page. Find <b>Card Nudge</b> and turn it on, then come back.</p>' +
+        '<div class="group" style="margin:0"><div class="row"><div class="lead">' + I.bell + '</div><div class="t"><b>Notification access</b><small>' + (S.access ? 'Allowed' : 'Required') + '</small></div>' + (S.access ? '<span class="chip ok">Done</span>' : '<button class="btn tonal sm" id="grant">Open</button>') + '</div>' +
+        '<div class="row"><div class="lead">' + I.bolt + '</div><div class="t"><b>Battery: unrestricted</b><small>Optional · helps on Xiaomi, Oppo, Vivo</small></div><button class="btn text sm">Open</button></div></div>' +
+        '<button class="btn filled block" id="stNext" style="margin-top:16px' + (S.access ? '"' : ';opacity:.38" disabled') + '>Done</button>';
+      const g = $('grant'); if (g) g.onclick = () => { S.access = true; render(); };
+    }
+    const n = $('stNext');
+    if (n) n.onclick = () => {
+      if (st === 1 && !S.access) return;
+      if (st < 1) { S.setupStep++; render(); }
+      else { S.enabled = true; S.prev = []; go('settings'); snack('Bill detection is on. Send a test SMS from the panel.'); }
+    };
+  }
+
+  function itemCard(it) {
+    const c = it.cardId && card(it.cardId);
+    const chipCls = { review:'warn', added:'ok', paid:'ok', partial:'info', reminder:'neutral', info:'info', dismissed:'neutral' }[it.status] || 'neutral';
+    const amt = it.f.total ? money(it.f.total.num) : '—';
+    const kind = { statement:'Statement', reminder:'Reminder', paid:'Payment' }[it.intent];
+    let acts = '';
+    if (it.status === 'review') acts = '<button class="btn text sm" data-dismiss="' + it.id + '">Dismiss</button><button class="btn tonal sm" data-review="' + it.id + '">Review</button>';
+    if (['added','paid','partial'].includes(it.status)) acts = '<button class="btn text sm" data-undo="' + it.id + '">Undo</button>';
+    return '<div class="item"><div class="hd"><span class="chip ' + chipCls + '">' + statusText(it) + '</span><span class="src">' + esc(it.sender) + ' · ' + kind + '</span></div>' +
+      '<div class="amt">' + amt + '</div>' +
+      '<div class="meta">' + (c ? esc(cardLabel(c)) : '<span style="color:var(--warn)">Which card?</span>') + (it.f.date && it.intent !== 'paid' ? ' · due ' + fdate(it.f.date.date) : '') + '</div>' +
+      (['review','reminder','info','partial'].includes(it.status) ? '<div class="meta" style="font-size:12px;margin-top:2px">' + esc(it.why) + '</div>' : '') +
+      (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div>';
+  }
+  function renderInbox() {
+    const F = [['all','All'],['review','Needs a look'],['done','Added & paid'],['reminder','Reminders']];
+    $('inboxFilters').innerHTML = F.map(f => '<button class="fchip ' + (S.filter === f[0] ? 'on' : '') + '" data-f="' + f[0] + '">' + f[1] + (f[0] === 'review' && reviewCount() ? ' · ' + reviewCount() : '') + '</button>').join('');
+    $('inboxFilters').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { S.filter = b.dataset.f; render(); });
+    const vis = S.items.filter(i => i.status !== 'ignored' && i.status !== 'dismissed' && (S.filter === 'all' || (S.filter === 'done' ? ['added','paid','partial'].includes(i.status) : i.status === S.filter)));
+    const ign = S.items.filter(i => i.status === 'ignored').length;
+    let h = vis.length ? vis.map(itemCard).join('') : '<div class="empty"><div class="hero">' + I.inbox + '</div>Nothing here yet.<br>Bills from your bank SMS will appear here.</div>';
+    if (ign) h += '<div style="text-align:center;font-size:12px;color:var(--on-surface-var);padding:4px 16px">' + ign + ' non-bill message' + (ign > 1 ? 's' : '') + ' (OTP, spends) skipped</div>';
+    $('inboxList').innerHTML = h;
+    $('inboxList').querySelectorAll('[data-review]').forEach(b => b.onclick = () => openSheet(b.dataset.review));
+    $('inboxList').querySelectorAll('[data-dismiss]').forEach(b => b.onclick = () => { const it = S.items.find(i => i.id === b.dataset.dismiss); it.status = 'dismissed'; snack('Dismissed', () => { it.status = 'review'; render(); }); render(); });
+    $('inboxList').querySelectorAll('[data-undo]').forEach(b => b.onclick = () => undo(S.items.find(i => i.id === b.dataset.undo)));
+  }
+
+  function renderRules() {
+    const ks = Object.keys(S.rules);
+    $('rulesList').innerHTML = ks.length ? ks.map(k => {
+      const r = S.rules[k];
+      const parts = [['total','Total due'],['min','Min due'],['date','Due date'],['card','Card']].filter(p => r[p[0]]).map(p => p[1] + ' after "' + esc(r[p[0]]) + '"');
+      return '<div class="item"><div class="hd"><b style="font-size:15px;font-weight:500;flex:1">' + BANKS[k] + '</b><button class="btn text sm" data-forget="' + k + '">Forget</button></div><div class="meta">' + parts.join(' · ') + '</div><div class="meta" style="font-size:12px;margin-top:4px">Learned ' + fdate(r.at) + ' · used ' + r.hits + '×</div></div>';
+    }).join('') : '<div class="empty">No learned formats yet.<br>This list only fills up when a bank sends something the built-in reader can\'t read.</div>';
+    $('rulesList').querySelectorAll('[data-forget]').forEach(b => b.onclick = () => { delete S.rules[b.dataset.forget]; render(); });
+  }
+
+  function renderDues() {
+    const n = reviewCount();
+    $('duesBanner').innerHTML = (S.enabled && n) ? '<button class="banner" id="dBan"><div class="lead" style="background:transparent;color:inherit">' + I.inbox + '</div><div style="flex:1"><b>' + n + ' bill' + (n > 1 ? 's' : '') + ' need' + (n > 1 ? '' : 's') + ' a look</b><small>Found in your SMS. Tap to confirm.</small></div>' + I.chev + '</button>' : '';
+    const b = $('dBan'); if (b) b.onclick = () => go('inbox');
+    const ds = [...S.dues].sort((a, b) => a.paid - b.paid || a.due - b.due);
+    $('duesList').innerHTML = ds.map(d => { const c = card(d.cardId); return '<div class="due ' + (d.paid ? 'paid' : '') + '" style="background:' + c.bg + '"><div style="display:flex;justify-content:space-between"><div><div class="nm">' + esc(c.name) + '</div><div class="l4">•••• ' + c.l4 + '</div></div>' + (d.source === 'sms' ? '<span class="src" style="align-self:flex-start">From SMS</span>' : '') + '</div><div class="big">' + money(d.amount - d.paidAmount) + '</div>' + (!d.paid && d.paidAmount > 0 ? '<div style="font-size:12px;margin-top:4px"><span class="src">Partially paid</span> ' + money(d.paidAmount) + ' of ' + money(d.amount) + '</div>' : '') + '<div class="ft"><span>' + (d.paid ? 'Paid ✓' : 'Due ' + fdate(d.due)) + '</span><span style="opacity:.8">' + (d.min ? 'Min ' + money(d.min) : '') + '</span></div></div>'; }).join('');
+  }
+
+  function renderNavBadge() { const n = S.enabled ? reviewCount() : 0; const b = $('navBadge'); b.hidden = !n; b.textContent = n; }
+
+  // ---------- Review sheet (tap-to-fix) ----------
+  const FIELDS = [['total','Total due','amount','var(--hl-amount)'],['min','Min due','amount','var(--hl-min)'],['date','Due date','date','var(--hl-date)']];
+  function openSheet(id) { S.openId = id; S.armed = null; $('scrim').classList.add('on'); $('sheet').classList.add('on'); renderSheet(); }
+  function closeSheet() { S.openId = null; S.armed = null; $('scrim').classList.remove('on'); $('sheet').classList.remove('on'); render(); }
+  $('scrim').onclick = closeSheet;
+
+  function renderSheet() {
+    const it = S.items.find(i => i.id === S.openId); if (!it) return;
+    const t = it.body, ranges = [];
+    if (it.f.total) ranges.push([it.f.total.start, it.f.total.end, 'hl-amount']);
+    if (it.f.min) ranges.push([it.f.min.start, it.f.min.end, 'hl-min']);
+    if (it.f.date) ranges.push([it.f.date.start, it.f.date.end, 'hl-date']);
+    if (it.f.card) ranges.push([it.f.card.start, it.f.card.end, 'hl-card']);
+    // Tokenise keeping offsets
+    let html = '', re = /\S+|\s+/g, m;
+    while ((m = re.exec(t))) {
+      if (/^\s+$/.test(m[0])) { html += m[0]; continue; }
+      const s = m.index, e = s + m[0].length;
+      const r = ranges.find(r => r[0] < e && r[1] > s);
+      html += '<span class="w ' + (r ? r[2] : '') + '" data-s="' + s + '" data-e="' + e + '">' + esc(m[0]) + '</span>';
+    }
+    const isPay = it.intent === 'paid';
+    const fields = isPay ? FIELDS.filter(f => f[0] === 'total') : FIELDS;
+    const label = k => isPay && k === 'total' ? 'Amount paid' : FIELDS.find(f => f[0] === k)[1];
+    const val = (k, kind) => it.f[k] ? (kind === 'date' ? fdate(it.f[k].date) : money(it.f[k].num)) : null;
+    const taughtAny = Object.keys(it.taught).length > 0;
+    const bankName = it.bank ? BANKS[it.bank] : esc(it.sender);
+    const canSave = it.cardId && it.f.total && (isPay || it.f.date);
+    const payDue = isPay && it.cardId && S.dues.find(d => d.cardId === it.cardId && !d.paid);
+    const payLeft = payDue && it.f.total ? payDue.amount - payDue.paidAmount - it.f.total.num : null;
+    const payInfo = !isPay ? '' : !payDue ? '<div class="remember" style="background:var(--surface-3);color:var(--on-surface)">No unpaid bill found for this card.</div>'
+      : '<div class="remember" style="background:var(--primary-container);color:var(--on-primary-container)"><span><b>' + (payLeft > 0.01 ? 'Partial payment' : 'Paid in full') + '</b><br>Bill ' + money(payDue.amount - payDue.paidAmount) + (it.f.total ? ' − paid ' + money(it.f.total.num) + ' → ' + (payLeft > 0.01 ? money(payLeft) + ' left, due ' + fdate(payDue.due) : 'nothing left') : '') + '</span></div>';
+    const saveLabel = isPay ? (payLeft > 0.01 ? 'Record partial' : 'Mark paid') : 'Add to dues';
+    $('sheet').innerHTML = '<div class="grab"></div><div class="body">' +
+      '<h3>' + (isPay ? 'Payment found' : 'Bill found') + '</h3><div style="font-size:12.5px;color:var(--on-surface-var)">' + esc(it.sender) + ' · ' + esc(it.app) + ' · just now' + (it.via.startsWith('learned') ? ' · read with the learned format' : '') + '</div>' +
+      '<div class="msg ' + (S.armed ? 'armed' : '') + '" id="msgBox">' + html + '</div>' +
+      '<div class="hint">' + (S.armed ? 'Tap the ' + label(S.armed).toLowerCase() + ' in the message above' : 'Something wrong? Tap "Tap in message" and pick the right word.') + '</div>' +
+      '<div class="fld"><span class="sw" style="background:var(--hl-card)"></span><div class="t"><div class="k">Card</div><select id="cardSel"><option value="">Choose card…</option>' + CARDS.map(c => '<option value="' + c.id + '" ' + (c.id === it.cardId ? 'selected' : '') + '>' + esc(cardLabel(c)) + '</option>').join('') + '</select></div></div>' +
+      fields.map(f => { const v = val(f[0], f[2]); return '<div class="fld"><span class="sw" style="background:' + f[3] + '"></span><div class="t"><div class="k">' + label(f[0]) + (it.taught[f[0]] ? ' · fixed by you' : '') + '</div><div class="v ' + (v ? '' : 'miss') + '">' + (v || 'Not found') + '</div></div><button class="tapbtn ' + (S.armed === f[0] ? 'on' : '') + '" data-arm="' + f[0] + '">' + (S.armed === f[0] ? 'Cancel' : 'Tap in message') + '</button></div>'; }).join('') +
+      payInfo +
+      (taughtAny ? '<label class="remember"><input type="checkbox" id="remember" ' + (it.remember !== false ? 'checked' : '') + '><span><b>Remember how to read ' + bankName + ' messages</b><br>Next time, this format is read automatically.</span></label>' : '') +
+      '</div><div class="acts"><button class="btn outline" id="shDismiss">Dismiss</button><button class="btn filled" id="shSave" ' + (canSave ? '' : 'disabled style="opacity:.38"') + '>' + saveLabel + '</button></div>';
+
+    $('cardSel').onchange = e => { it.cardId = e.target.value || null; renderSheet(); };
+    $('sheet').querySelectorAll('[data-arm]').forEach(b => b.onclick = () => { S.armed = S.armed === b.dataset.arm ? null : b.dataset.arm; renderSheet(); });
+    const rm = $('remember'); if (rm) rm.onchange = e => it.remember = e.target.checked;
+    $('msgBox').querySelectorAll('.w').forEach(w => w.onclick = () => { if (S.armed) teach(it, S.armed, +w.dataset.s, +w.dataset.e); });
+    $('shDismiss').onclick = () => { it.status = 'dismissed'; closeSheet(); };
+    $('shSave').onclick = () => {
+      if (!canSave) return;
+      if (taughtAny && it.remember !== false && it.bank) {
+        const r = S.rules[it.bank] || { at:TODAY, hits:0 };
+        Object.assign(r, it.taught); S.rules[it.bank] = r;
+      }
+      if (isPay) applyPaid(it); else {
+        const dup = S.dues.find(d => d.cardId === it.cardId && Math.abs(d.due - it.f.date.date) <= 15 * 864e5);
+        if (dup) { it.status = 'reminder'; it.why = 'Already tracked: due on ' + fdate(dup.due); snack('This bill is already in your dues'); }
+        else applyAdd(it);
+      }
+      closeSheet();
+    };
+  }
+  function teach(it, k, s, e) {
+    const t = it.body; const kind = k === 'date' ? 'date' : 'amount';
+    if (kind === 'amount') {
+      const raw = t.slice(s, e).replace(/[^0-9.,]/g, '').replace(/[.,]+$/, '');
+      const num = parseFloat(raw.replace(/,/g, ''));
+      if (!raw || isNaN(num)) { toast("That word isn't an amount"); return; }
+      const off = t.slice(s, e).indexOf(raw);
+      it.f[k] = { num, start:s + off, end:s + off + raw.length };
+    } else {
+      const d = findDates(t.slice(s, Math.min(t.length, s + 14)), s)[0];
+      if (!d) { toast("That word isn't a date"); return; }
+      it.f[k] = d; s = d.start;
+    }
+    // Anchor = the 1–2 words before the value, lowercased. Users never see or edit this.
+    const before = t.slice(Math.max(0, s - 30), s).replace(/[^A-Za-z\s.:\/]+$/, '').trim().split(/\s+/).slice(-2).join(' ').toLowerCase().replace(/[^a-z\s.:\/]/g, '').trim();
+    it.taught[k] = before;
+    S.armed = null; renderSheet();
+  }
+
+  // Count learned-format usage
+  const _read = read;
+  read = function (sender, app, body) { const r = _read(sender, app, body); if (r.via && r.via.startsWith('learned') && S.rules[r.bank]) S.rules[r.bank].hits++; return r; };
+
+  // ---------- Trace panel ----------
+  function renderTrace(rows) {
+    $('trace').innerHTML = rows.map(r => '<li><span class="k">' + esc(r[0]) + '</span><span class="v ' + (r[2] || '') + '">' + esc(r[1]) + '</span></li>').join('');
+  }
+
+  // ---------- Side panel wiring ----------
+  $('samples').innerHTML = SAMPLES.map(s => '<button class="sample" data-s="' + s.key + '"><b>' + esc(s.label) + '</b><span>' + esc(s.app) + ' · ' + esc(s.note) + '</span></button>').join('');
+  $('samples').querySelectorAll('[data-s]').forEach(b => b.onclick = () => receive(SAMPLES.find(s => s.key === b.dataset.s)));
+  $('cSend').onclick = () => receive({ sender:$('cSender').value || 'Unknown', app:'Messages', body:$('cBody').value });
+  $('jump').innerHTML = [['settings','Settings'],['setup','Setup'],['inbox','Detected bills'],['rules','Learned formats'],['dues','Dues']].map(j => '<button data-j="' + j[0] + '">' + j[1] + '</button>').join('') + '<button id="reset">Reset prototype</button>';
+  $('jump').querySelectorAll('[data-j]').forEach(b => b.onclick = () => { if (b.dataset.j === 'setup') S.setupStep = 0; go(b.dataset.j); });
+  $('reset').onclick = () => location.reload();
+
+  function render() {
+    renderSettings(); renderSetup(); renderInbox(); renderRules(); renderDues(); renderNavBadge();
+    document.querySelectorAll('.sample').forEach(b => b.classList.toggle('disabled', !S.enabled));
+    if (S.openId) renderSheet();
+  }
+  const clk = () => { const d = new Date(); $('clock').textContent = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  clk(); setInterval(clk, 15000);
+  render();
+})();
+</script>
+</body>
+</html>

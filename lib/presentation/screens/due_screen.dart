@@ -23,6 +23,8 @@ import '../widgets/empty_credit_card_list_widget.dart';
 import '../widgets/payment_history_bottom_sheet.dart';
 import '../widgets/data_sync_progress_bar.dart';
 import '../widgets/all_dues_clear_widget.dart';
+import '../widgets/bill_detection/detected_bills_banner.dart';
+import '../providers/bill_detection_provider.dart';
 
 class DueScreen extends ConsumerWidget {
   const DueScreen({super.key});
@@ -57,13 +59,21 @@ class DueScreen extends ConsumerWidget {
           if (activeCards.isEmpty) {
             return EmptyCreditCardListWidget(context: context, ref: ref);
           }
-          return RefreshIndicator(
-            onRefresh: () async {
-              ref.invalidate(creditCardProvider);
-              ref.invalidate(bankProvider);
-              ref.invalidate(paymentProvider);
-            },
-            child: _buildPaymentList(context, ref, activeCards),
+          return Column(
+            children: [
+              const DetectedBillsBanner(),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () async {
+                    ref.invalidate(creditCardProvider);
+                    ref.invalidate(bankProvider);
+                    ref.invalidate(paymentProvider);
+                    await ref.read(billDetectionProvider.notifier).syncNow();
+                  },
+                  child: _buildPaymentList(context, ref, activeCards),
+                ),
+              ),
+            ],
           );
         },
         loading: () => const Center(child: CreditCardColorDotIndicator()),

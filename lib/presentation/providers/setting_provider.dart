@@ -136,6 +136,24 @@ class SettingsNotifier extends StateNotifier<SettingsModel> {
     );
   }
 
+  Future<void> updateNotificationScanning(bool enabled) async {
+    await _saveSettings(
+      state.copyWith(
+        notificationScanningEnabled: enabled,
+        syncPending: true,
+      ),
+    );
+  }
+
+  Future<void> updateNotificationAutoMarkPaid(bool autoMark) async {
+    await _saveSettings(
+      state.copyWith(
+        notificationAutoMarkPaid: autoMark,
+        syncPending: true,
+      ),
+    );
+  }
+
   void refresh() {
     _loadSettings();
   }

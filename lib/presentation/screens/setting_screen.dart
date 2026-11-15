@@ -19,6 +19,7 @@ import '../providers/user_provider.dart';
 import '../widgets/data_sync_progress_bar.dart';
 import '../widgets/app_version_information_tile.dart';
 import 'emi_calculator_screen.dart';
+import '../widgets/bill_detection/bill_detection_settings_section.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -125,6 +126,17 @@ class SettingsScreen extends ConsumerWidget {
                   },
                 ),
               ],
+            ),
+
+            // Bill detection (bank SMS & bank-app notifications)
+            _buildSectionHeader(
+              context,
+              'Bill Detection',
+              icon: Icons.mark_email_read_outlined,
+            ),
+            _buildGroupCard(
+              context: context,
+              children: const [BillDetectionSettingsTiles()],
             ),
 
             // 5. Data & Synchronization

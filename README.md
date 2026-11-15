@@ -21,6 +21,17 @@ A modern, minimal Flutter app to manage all your credit cards in one place.
 - Daily insight notification at your preferred time
 - Never miss a payment deadline
 
+### 📩 Bill Detection from SMS (Android)
+- Reads bank SMS and bank or payment app notifications on your phone, and suggests new dues and payments.
+- **No setup needed:** a built-in reader understands common formats from Indian banks (IDFC FIRST, HDFC, ICICI, SBI Card, Axis, Kotak, AU and more). It covers statements, reminders (TAD/MAD) and payment confirmations, including CRED.
+- **You stay in control:** nothing is added or marked paid until you confirm it, with one tap from the *Detected bills* inbox or the "Bill found" notification. Every confirmed change can be undone.
+- **Tap to correct:** if a value is misread, tap the right word in the message. Card Nudge can remember that bank's format, so the next message is read correctly.
+- **Smart matching:** finds the card from its last 4 digits (or from the bank, if you have only one card there). Reminders for a bill you already track never create duplicates.
+- **Partial payments:** a payment smaller than the bill is recorded as a partial payment, and later payments add up.
+- **Private:** off by default, and everything stays on your phone. Only messages from SMS apps and bank or payment apps are read; chats, OTPs and spend alerts are never saved. The feature uses Android notification access only. It does not use the `READ_SMS` permission and does not import old messages.
+
+To turn it on, go to **Settings › Bill Detection › Set up** and allow notification access. Design notes and an interactive prototype are in [`docs/bill_detection_v2.html`](docs/bill_detection_v2.html).
+
 ### 📊 Dashboard & Views
 - Visual calendar and list view of due dates
 - Color-coded status (upcoming, near-due, overdue)
@@ -115,6 +126,11 @@ To run a specific directory (e.g., all screen widget tests):
 flutter test test/presentation/screens
 ```
 
+The bill reader is tested against a set of real-style bank SMS in `test/services/bill_detection/bill_reader_test.dart`. If the reader gets a message wrong, add that message to the set as a new test case:
+```bash
+flutter test test/services/bill_detection
+```
+
 ---
 
 ## 📝 Project Structure
@@ -124,6 +140,7 @@ lib/
   ├── data/           # Hive models, adapters, storage
   ├── presentation/   # Screens, widgets, providers
   ├── services/       # Notification, sync, navigation, supabase
+  │   └── bill_detection/  # SMS bill reader & card matching (pure Dart)
   ├── l10n/           # Localization files
   ├── helper/         # Utilities, extensions
   └── main.dart
@@ -142,6 +159,7 @@ lib/
 
 - All data is stored locally and/or securely synced with your Supabase account.
 - No analytics or tracking.
+- Bill detection is opt-in and runs entirely on the device. Bank messages are never uploaded; only the dues you confirm are synced.
 - Open source and privacy-first.
 
 ---
