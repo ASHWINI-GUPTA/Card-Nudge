@@ -159,7 +159,10 @@ class CreditCardModel extends HiveObject {
     final calculatedDue = billingDate.dueDateFromBillingGrace(
       dueGracePeriodDays,
     );
-    if (dueDate != calculatedDue) {
+    // Compare calendar days: a UTC due date from the server and the local
+    // calculated one are the same day but never `==`, which re-flagged every
+    // synced card as changed.
+    if (dueDate.differenceInDaysCeil(calculatedDue) != 0) {
       dueDate = calculatedDue;
       updatedAt = DateTime.now().toUtc();
       syncPending = true;
