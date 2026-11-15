@@ -40,6 +40,12 @@ class SettingsModel {
   @HiveField(11, defaultValue: 30)
   int? utilizationAlertThreshold;
 
+  @HiveField(12, defaultValue: false)
+  bool notificationScanningEnabled;
+
+  @HiveField(13, defaultValue: true)
+  bool notificationAutoMarkPaid;
+
   SettingsModel({
     required this.userId,
     this.language = Language.English,
@@ -52,6 +58,8 @@ class SettingsModel {
     DateTime? updatedAt,
     this.syncPending = false,
     this.utilizationAlertThreshold = 30,
+    this.notificationScanningEnabled = false,
+    this.notificationAutoMarkPaid = true,
   }) : reminderTime = reminderTime ?? const TimeOfDay(hour: 10, minute: 0),
        createdAt = (createdAt ?? DateTime.now()).toUtc(),
        updatedAt = (updatedAt ?? DateTime.now()).toUtc();
@@ -68,6 +76,8 @@ class SettingsModel {
     DateTime? updatedAt,
     bool? syncPending,
     int? utilizationAlertThreshold,
+    bool? notificationScanningEnabled,
+    bool? notificationAutoMarkPaid,
   }) {
     return SettingsModel(
       userId: userId ?? this.userId,
@@ -82,6 +92,10 @@ class SettingsModel {
       syncPending: syncPending ?? this.syncPending,
       utilizationAlertThreshold:
           utilizationAlertThreshold ?? this.utilizationAlertThreshold,
+      notificationScanningEnabled:
+          notificationScanningEnabled ?? this.notificationScanningEnabled,
+      notificationAutoMarkPaid:
+          notificationAutoMarkPaid ?? this.notificationAutoMarkPaid,
     );
   }
 
@@ -100,6 +114,8 @@ class SettingsModel {
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
       'utilization_alert_threshold': utilizationAlertThreshold,
+      'notification_scanning_enabled': notificationScanningEnabled,
+      'notification_auto_mark_paid': notificationAutoMarkPaid,
     };
   }
 }

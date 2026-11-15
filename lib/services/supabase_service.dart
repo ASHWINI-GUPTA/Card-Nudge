@@ -15,7 +15,9 @@ import '../data/hive/storage/credit_card_summary_storage.dart';
 import '../data/hive/storage/delete_queue_entry_storage.dart';
 import '../data/hive/storage/payment_storage.dart';
 import '../data/hive/storage/setting_storage.dart';
+import '../presentation/providers/sync_provider.dart';
 import '../presentation/providers/user_provider.dart';
+import 'sync_service.dart';
 
 class SupabaseService {
   final SupabaseClient _client = Supabase.instance.client;
@@ -102,11 +104,37 @@ class SupabaseService {
 
   // Sign out and clear all local data
   Future<void> signOut() async {
-    try {
-      await removeDeviceToken();
-      await _googleSignIn.signOut();
-      await _client.auth.signOut();
+    final isDemo = _ref.read(userProvider)?.id == SyncService.demoUserId;
 
+    Future<void> bestEffort(String step, Future<void> Function() run) async {
+      try {
+        await run();
+      } catch (e) {
+        debugPrint('signOut: $step failed: $e');
+      }
+    }
+
+    if (!isDemo && isAuthenticated) {
+      // Push edits that haven't reached the server yet; they would otherwise
+      // be wiped with the local data below.
+      await bestEffort(
+        'final sync',
+        () => _ref
+            .read(syncServiceProvider)
+            .syncData()
+            .timeout(const Duration(seconds: 15)),
+      );
+      await bestEffort('remove device token', removeDeviceToken);
+      await bestEffort('google sign-out', () async {
+        await _googleSignIn.signOut();
+      });
+    }
+
+    // A failure in any remote step above must never leave the previous
+    // account's (or demo) data on the device for the next login.
+    await bestEffort('supabase sign-out', () => _client.auth.signOut());
+
+    try {
       await BankStorage.getBox().clear();
       await CreditCardStorage.getBox().clear();
       await CreditCardSummaryStorage.getBox().clear();
@@ -114,14 +142,22 @@ class SupabaseService {
       await DeleteQueueEntryStorage.getBox().clear();
       await SettingStorage.getBox().clear();
 
-      // Re-seed default settings so SettingsNotifier doesn't crash on empty box
+      // Re-seed default settings so SettingsNotifier doesn't crash on empty box.
+      // Store a copy: the box hands out the stored instance, and the settings
+      // notifier mutates its userId, which used to corrupt the shared
+      // defaultSettings object (it stopped being recognised as default).
+      final defaults = SettingStorage.defaultSettings;
       await SettingStorage.getBox().put(
         SettingStorage.defaultUserId,
-        SettingStorage.defaultSettings,
+        defaults.copyWith(
+          userId: SettingStorage.defaultUserId,
+          updatedAt: defaults.updatedAt,
+          syncPending: false,
+        ),
       );
 
       // Clear in-memory user state
-      _ref.read(userProvider.notifier).clearUserDetails();
+      await _ref.read(userProvider.notifier).clearUserDetails();
     } catch (e) {
       throw AuthException('Sign out failed: ${e.toString()}');
     }

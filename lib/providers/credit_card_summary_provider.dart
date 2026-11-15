@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:hive/hive.dart';
+import 'package:flutter/foundation.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
-import '../data/enums/sync_status.dart';
 import '../data/hive/models/credit_card_summary_model.dart';
 import '../presentation/providers/sync_provider.dart';
 
@@ -24,24 +24,32 @@ class CreditCardSummaryNotifier
   final Box<CreditCardSummaryModel> box;
   final Ref ref;
 
-  CreditCardSummaryNotifier(this.box, this.ref) : super(box.values.toList());
+  CreditCardSummaryNotifier(this.box, this.ref) : super(box.values.toList()) {
+    // Reflect summaries pulled by a background sync.
+    _listenable.addListener(_onBoxChange);
+  }
+
+  late final ValueListenable<Box<CreditCardSummaryModel>> _listenable =
+      box.listenable();
+
+  void _onBoxChange() {
+    if (mounted) state = box.values.toList();
+  }
+
+  @override
+  void dispose() {
+    _listenable.removeListener(_onBoxChange);
+    super.dispose();
+  }
 
   CreditCardSummaryModel? getSummaryByCardId(String cardId) {
     return box.values.where((summary) => summary.cardId == cardId).firstOrNull;
   }
 
+  /// Pushes the local change. Never throws: if the sync fails the change
+  /// stays saved locally (syncPending) and is retried on the next sync.
   Future<void> _triggerSync() async {
-    final syncService = ref.read(syncServiceProvider);
-    if (await syncService.isOnline()) {
-      ref.read(syncStatusProvider.notifier).state = SyncStatus.syncing;
-      try {
-        await syncService.syncData();
-        ref.read(syncStatusProvider.notifier).state = SyncStatus.idle;
-      } catch (e) {
-        ref.read(syncStatusProvider.notifier).state = SyncStatus.error;
-        rethrow;
-      }
-    }
+    await ref.read(syncControllerProvider).sync();
   }
 
   Future<void> toggleLike(String cardId) async {

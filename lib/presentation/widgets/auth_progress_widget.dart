@@ -89,9 +89,7 @@ class _AuthProgressState extends ConsumerState<AuthProgress> {
           NavigationService.goToRoute(context, '/home');
         }
         // Run sync in background
-        syncService.syncData().catchError((e) {
-          debugPrint('Background sync error: $e');
-        });
+        ref.read(syncControllerProvider).sync();
       } else {
         await syncService.initialSync(user.id);
         if (mounted) {

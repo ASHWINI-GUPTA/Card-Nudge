@@ -24,18 +24,10 @@ final creditCardProvider =
 class CreditCardNotifier extends AsyncNotifier<List<CreditCardModel>> {
   Box<CreditCardModel> get _box => ref.read(creditCardBoxProvider);
 
+  /// Pushes the local change. Never throws: if the sync fails the change
+  /// stays saved locally (syncPending) and is retried on the next sync.
   Future<void> _triggerSync() async {
-    final syncService = ref.read(syncServiceProvider);
-    if (await syncService.isOnline()) {
-      ref.read(syncStatusProvider.notifier).state = SyncStatus.syncing;
-      try {
-        await syncService.syncData();
-        ref.read(syncStatusProvider.notifier).state = SyncStatus.idle;
-      } catch (e) {
-        ref.read(syncStatusProvider.notifier).state = SyncStatus.error;
-        rethrow;
-      }
-    }
+    await ref.read(syncControllerProvider).sync();
   }
 
   @override

@@ -55,9 +55,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         if (syncService.isInitialized(user?.id)) {
           // Data already exists locally — skip AuthProgress, go to home
           // Trigger background sync (fire-and-forget)
-          syncService.syncData().catchError((e) {
-            debugPrint('Background sync error on app resume: $e');
-          });
+          // Deferred so the status update never happens mid-navigation.
+          Future.microtask(() => ref.read(syncControllerProvider).sync());
 
           return AppRoutes.home;
         }

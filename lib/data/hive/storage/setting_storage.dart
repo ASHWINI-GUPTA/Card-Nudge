@@ -40,7 +40,10 @@ class SettingStorage {
     _box = await Hive.openBox<SettingsModel>('settings');
 
     if (_box!.isEmpty) {
-      _box!.put(defaultUserId, defaultSettings);
+      await _box!.put(
+        defaultUserId,
+        defaultSettings.copyWith(updatedAt: defaultSettings.updatedAt),
+      );
     }
   }
 }

@@ -10,6 +10,7 @@ import 'l10n/app_localizations.dart';
 import 'presentation/providers/router_provider.dart';
 import 'presentation/providers/setting_provider.dart';
 import 'presentation/providers/sync_provider.dart';
+import 'presentation/widgets/sync_lifecycle_listener.dart';
 
 import 'package:flutter/gestures.dart';
 
@@ -40,7 +41,8 @@ class CreditCardApp extends ConsumerWidget {
       builder: (context, ref, child) {
         final settings = ref.watch(settingsProvider);
 
-        return Directionality(
+        return SyncLifecycleListener(
+          child: Directionality(
           textDirection: TextDirection.ltr,
           child: Stack(
             children: [
@@ -124,6 +126,7 @@ class CreditCardApp extends ConsumerWidget {
               ),
               if (isOffline) OfflineButton(),
             ],
+          ),
           ),
         );
       },

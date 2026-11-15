@@ -1,6 +1,7 @@
 import 'package:card_nudge/helper/app_localizations_extension.dart';
 import 'package:card_nudge/providers/credit_card_summary_provider.dart';
 import 'package:flutter/material.dart';
+import '../../services/sync_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -187,36 +188,27 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   trailing: FilledButton.tonal(
                     onPressed:
-                        syncStatus == SyncStatus.syncing
+                        syncStatus == SyncStatus.syncing ||
+                                // Demo data is local-only.
+                                ref.watch(userProvider)?.id ==
+                                    SyncService.demoUserId
                             ? null
                             : () async {
-                              final syncService = ref.read(syncServiceProvider);
-                              if (await syncService.isOnline()) {
-                                ref.read(syncStatusProvider.notifier).state =
-                                    SyncStatus.syncing;
-                                try {
-                                  await syncService.syncData();
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          context.l10n.syncDataSuccess,
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                  ref.read(syncStatusProvider.notifier).state =
-                                      SyncStatus.idle;
-                                } catch (e) {
-                                  ref.read(syncStatusProvider.notifier).state =
-                                      SyncStatus.error;
-                                  if (context.mounted) {
-                                    NavigationService.goToRoute(
-                                      context,
-                                      '/error?message=Sync failed: $e',
-                                    );
-                                  }
-                                }
+                              final outcome =
+                                  await ref.read(syncControllerProvider).sync();
+                              if (!context.mounted) return;
+                              final message = switch (outcome) {
+                                SyncOutcome.synced =>
+                                  context.l10n.syncDataSuccess,
+                                // Failed records stay pending and are
+                                // retried; no need to leave the screen.
+                                SyncOutcome.failed => context.l10n.syncDataError,
+                                SyncOutcome.skipped => null,
+                              };
+                              if (message != null) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(message)),
+                                );
                               }
                             },
                     child:

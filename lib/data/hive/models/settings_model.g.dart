@@ -28,13 +28,16 @@ class SettingsModelAdapter extends TypeAdapter<SettingsModel> {
       updatedAt: fields[9] as DateTime?,
       syncPending: fields[10] == null ? false : fields[10] as bool,
       utilizationAlertThreshold: fields[11] == null ? 30 : fields[11] as int?,
+      notificationScanningEnabled:
+          fields[12] == null ? false : fields[12] as bool,
+      notificationAutoMarkPaid: fields[13] == null ? true : fields[13] as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, SettingsModel obj) {
     writer
-      ..writeByte(11)
+      ..writeByte(13)
       ..writeByte(1)
       ..write(obj.userId)
       ..writeByte(2)
@@ -56,7 +59,11 @@ class SettingsModelAdapter extends TypeAdapter<SettingsModel> {
       ..writeByte(10)
       ..write(obj.syncPending)
       ..writeByte(11)
-      ..write(obj.utilizationAlertThreshold);
+      ..write(obj.utilizationAlertThreshold)
+      ..writeByte(12)
+      ..write(obj.notificationScanningEnabled)
+      ..writeByte(13)
+      ..write(obj.notificationAutoMarkPaid);
   }
 
   @override

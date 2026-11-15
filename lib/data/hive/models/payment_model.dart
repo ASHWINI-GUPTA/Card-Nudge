@@ -75,7 +75,9 @@ class PaymentModel extends HiveObject {
     double? minimumDueAmount,
     double? paidAmount,
     DateTime? dueDate,
+    double? statementAmount,
     bool? syncPending,
+    DateTime? updatedAt,
   }) {
     return PaymentModel(
       id: id,
@@ -84,11 +86,11 @@ class PaymentModel extends HiveObject {
       paymentDate: paymentDate?.toUtc() ?? this.paymentDate,
       isPaid: isPaid ?? this.isPaid,
       createdAt: createdAt,
-      updatedAt: DateTime.now().toUtc(),
+      updatedAt: updatedAt?.toUtc() ?? DateTime.now().toUtc(),
       minimumDueAmount: minimumDueAmount ?? this.minimumDueAmount,
       paidAmount: paidAmount ?? this.paidAmount,
       dueDate: dueDate ?? this.dueDate,
-      statementAmount: this.statementAmount,
+      statementAmount: statementAmount ?? this.statementAmount,
       userId: this.userId,
       syncPending: syncPending ?? this.syncPending,
     );

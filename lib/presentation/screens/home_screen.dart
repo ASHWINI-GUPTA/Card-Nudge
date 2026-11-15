@@ -7,6 +7,7 @@ import 'cards_screen.dart';
 import 'due_screen.dart';
 import '../providers/credit_card_provider.dart';
 import '../providers/payment_provider.dart';
+import '../providers/supabase_provider.dart';
 import '../providers/user_provider.dart';
 import '../providers/router_provider.dart';
 import '../../services/navigation_service.dart';
@@ -99,7 +100,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               FilledButton(
                 onPressed: () async {
                   Navigator.of(context).pop();
-                  await ref.read(userProvider.notifier).clearUserDetails();
+                  // Wipe demo cards, payments and settings too — clearing only
+                  // the user left demo data mixed into the next real login.
+                  // signOut() skips all server calls for the demo user.
+                  await ref.read(supabaseServiceProvider).signOut();
                   final navContext = notificationNavigatorKey.currentContext;
                   if (navContext != null) {
                     NavigationService.goToRoute(navContext, '/auth');
