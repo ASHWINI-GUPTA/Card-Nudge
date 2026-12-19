@@ -1,7 +1,7 @@
 name: card_nudge
 description: A Flutter app for managing credit card dues.
 publish_to: 'none'
-version: 1.0.26+101
+version: 1.0.32+107
 environment:
   sdk: ^3.7.0
 
@@ -55,6 +55,5 @@ flutter:
   assets:
     - .env
     - assets/icons/
-    - assets/graphics/
     - assets/bank_icons/
     - assets/card_networks_icons/

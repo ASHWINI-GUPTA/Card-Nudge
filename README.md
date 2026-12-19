@@ -23,14 +23,15 @@ A modern, minimal Flutter app to manage all your credit cards in one place.
 
 ### 📩 Bill Detection from SMS (Android)
 - Reads bank SMS and bank or payment app notifications on your phone, and suggests new dues and payments.
-- **No setup needed:** a built-in reader understands common formats from Indian banks (IDFC FIRST, HDFC, ICICI, SBI Card, Axis, Kotak, AU and more). It covers statements, reminders (TAD/MAD) and payment confirmations, including CRED.
+- **No templates:** any card message with bill or payment wording reaches your inbox. Whatever can be read is filled in; the rest you complete. It covers statements, reminders (TAD/MAD) and payment confirmations, including CRED.
 - **You stay in control:** nothing is added or marked paid until you confirm it, with one tap from the *Detected bills* inbox or the "Bill found" notification. Every confirmed change can be undone.
-- **Tap to correct:** if a value is misread, tap the right word in the message. Card Nudge can remember that bank's format, so the next message is read correctly.
+- **Quick to complete:** tap another amount or date found in the message, type it, or pick a date. If detection misses a message, use **Paste SMS**.
+- **Nothing lost silently:** spends, offers and refunds go to a *Skipped* list you can recover from for 7 days.
 - **Smart matching:** finds the card from its last 4 digits (or from the bank, if you have only one card there). Reminders for a bill you already track never create duplicates.
 - **Partial payments:** a payment smaller than the bill is recorded as a partial payment, and later payments add up.
-- **Private:** off by default, and everything stays on your phone. Only messages from SMS apps and bank or payment apps are read; chats, OTPs and spend alerts are never saved. The feature uses Android notification access only. It does not use the `READ_SMS` permission and does not import old messages.
+- **Private:** off by default, and everything stays on your phone. Only messages from SMS apps and bank or payment apps are read; chats and OTPs are never saved, and skipped card messages are deleted after 7 days. The feature uses Android notification access only. It does not use the `READ_SMS` permission and does not import old messages.
 
-To turn it on, go to **Settings › Bill Detection › Set up** and allow notification access. Design notes and an interactive prototype are in [`docs/bill_detection_v2.html`](docs/bill_detection_v2.html).
+To turn it on, go to **Settings › Bill Detection › Set up** and allow notification access. Design notes and an interactive prototype are in [`docs/bill_detection_v3.html`](docs/bill_detection_v3.html).
 
 ### 📊 Dashboard & Views
 - Visual calendar and list view of due dates
