@@ -58,10 +58,13 @@ class PaymentModel extends HiveObject {
     DateTime? updatedAt,
     this.minimumDueAmount,
     this.paidAmount = 0.0,
-    required this.dueDate,
+    required DateTime dueDate,
     double? statementAmount,
     this.syncPending = true,
   }) : id = id ?? const Uuid().v4(),
+       // Synced values arrive as UTC instants (a 15th in IST is `14th
+       // 18:30Z`). Screens read year/month/day, so hold it in local time.
+       dueDate = dueDate.toLocal(),
        createdAt = (createdAt ?? DateTime.now()).toUtc(),
        updatedAt = (updatedAt ?? DateTime.now()).toUtc(),
        statementAmount = statementAmount ?? dueAmount,

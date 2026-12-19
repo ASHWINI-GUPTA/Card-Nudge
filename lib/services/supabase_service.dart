@@ -45,24 +45,6 @@ class SupabaseService {
     );
   }
 
-  // Sign in with GitHub
-  Future<void> signInWithGitHub() async {
-    try {
-      final success = await _client.auth.signInWithOAuth(
-        OAuthProvider.github,
-        redirectTo:
-            kIsWeb
-                ? '${Uri.base.origin}/login-callback'
-                : 'https://card.fnlsg.in/login-callback',
-      );
-      if (!success) {
-        throw const AuthException('GitHub Sign-In failed');
-      }
-    } catch (e) {
-      rethrow;
-    }
-  }
-
   // Sign in with Google
   Future<void> signInWithGoogle() async {
     try {

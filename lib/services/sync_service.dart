@@ -820,6 +820,24 @@ class SyncService {
   // Payments
   // ---------------------------------------------------------------------------
 
+  /// Earlier app versions pushed payment due dates as UTC instants, so in
+  /// IST a 2 Jan due date was stored as 1 Jan. The card holds the right day,
+  /// so an unpaid payment exactly one day before its card's due date is
+  /// corrected and queued to be pushed back.
+  Future<void> _repairShiftedPaymentDueDates(String userId) async {
+    for (final payment in paymentBox.values.toList()) {
+      if (payment.userId != userId || payment.isPaid) continue;
+      final card = cardBox.get(payment.cardId);
+      if (card == null) continue;
+      final gap = card.dueDate.differenceInDaysCeil(payment.dueDate);
+      if (gap != 1) continue;
+      await paymentBox.put(
+        payment.id,
+        payment.copyWith(dueDate: card.dueDate.calendarDate, syncPending: true),
+      );
+    }
+  }
+
   Future<void> _syncPayments(String userId, List<String> errors) async {
     final serverPayments = await supabase
         .from('payments')
@@ -856,7 +874,7 @@ class SyncService {
         minimumDueAmount:
             (serverPayment['minimum_due_amount'] as num?)?.toDouble(),
         paidAmount: (serverPayment['paid_amount'] as num?)?.toDouble() ?? 0.0,
-        dueDate: DateTime.parse(serverPayment['due_date']),
+        dueDate: parseCalendarDate(serverPayment['due_date']),
         statementAmount:
             (serverPayment['statement_amount'] as num?)?.toDouble(),
         syncPending: false,
@@ -864,6 +882,8 @@ class SyncService {
 
       await paymentBox.put(payment.id, payment);
     }
+
+    await _repairShiftedPaymentDueDates(userId);
 
     /*
      * Delete local payments missing from server.
@@ -906,7 +926,7 @@ class SyncService {
           'updated_at': pushedAt.toUtc().toIso8601String(),
           'minimum_due_amount': localPayment.minimumDueAmount,
           'paid_amount': localPayment.paidAmount,
-          'due_date': localPayment.dueDate.toUtc().toIso8601String(),
+          'due_date': formatCalendarDate(localPayment.dueDate),
           'statement_amount': localPayment.statementAmount,
         });
 

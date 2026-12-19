@@ -775,6 +775,81 @@ void main() {
       expect(card.dueDate, DateTime(2026, 12, 5));
     });
 
+    test('payment due dates are pushed as calendar days and read back', () async {
+      await CreditCardStorage.getBox().put(
+        'c1',
+        localCard(id: 'c1', updatedAt: DateTime.utc(2026, 2, 1)),
+      );
+      await PaymentStorage.getBox().put(
+        'p1',
+        PaymentModel(
+          id: 'p1',
+          userId: userId,
+          cardId: 'c1',
+          dueAmount: 100,
+          dueDate: DateTime(2026, 12, 15),
+        ),
+      );
+
+      await service.syncData();
+
+      final pushed = backend.table('payments').single;
+      expect(pushed['due_date'], '2026-12-15');
+
+      // Old-format value (local midnight as UTC) is read as the same day.
+      pushed['due_date'] = DateTime(2026, 12, 15).toUtc().toIso8601String();
+      expect(
+        SyncService.parseCalendarDate(pushed['due_date'] as String),
+        DateTime(2026, 12, 15),
+      );
+    });
+
+    test('unpaid payment one day behind its card is repaired and pushed',
+        () async {
+      await CreditCardStorage.getBox().put(
+        'c1',
+        CreditCardModel(
+          id: 'c1',
+          userId: userId,
+          name: 'Card',
+          bankId: bankId,
+          last4Digits: '1111',
+          billingDate: DateTime(2026, 12, 12),
+          dueDate: DateTime(2027, 1, 2),
+          cardType: CardType.Visa,
+          creditLimit: 1000,
+        ),
+      );
+      await PaymentStorage.getBox().put(
+        'p1',
+        PaymentModel(
+          id: 'p1',
+          userId: userId,
+          cardId: 'c1',
+          dueAmount: 100,
+          dueDate: DateTime(2027, 1, 1),
+          syncPending: false,
+        ),
+      );
+      backend.table('payments').add({
+        'id': 'p1',
+        'user_id': userId,
+        'card_id': 'c1',
+        'due_amount': 100,
+        'is_paid': false,
+        'paid_amount': 0,
+        'statement_amount': 100,
+        'due_date': '2027-01-01',
+        'created_at': DateTime.utc(2026, 1, 1).toIso8601String(),
+        'updated_at': DateTime.utc(2026, 1, 1).toIso8601String(),
+      });
+
+      await service.syncData();
+
+      expect(PaymentStorage.getBox().get('p1')!.dueDate, DateTime(2027, 1, 2));
+      expect(backend.table('payments').single['due_date'], '2027-01-02');
+    });
+
     test('parseCalendarDate handles every stored format', () {
       expect(SyncService.parseCalendarDate('2026-11-15'), DateTime(2026, 11, 15));
       expect(

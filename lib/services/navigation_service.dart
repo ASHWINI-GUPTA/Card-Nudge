@@ -1,5 +1,6 @@
 import 'package:card_nudge/helper/app_localizations_extension.dart';
 import 'package:flutter/material.dart';
+import 'package:card_nudge/presentation/theme/app_snack_bar.dart';
 import 'package:go_router/go_router.dart';
 
 class NavigationService {
@@ -11,7 +12,7 @@ class NavigationService {
       );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${context.l10n.navigationError}: $e')),
+        AppSnackBar(content: Text('${context.l10n.navigationError}: $e')),
       );
       return null;
     }
@@ -19,10 +20,19 @@ class NavigationService {
 
   static Future<void> goToRoute(BuildContext context, String routeName) async {
     try {
-      GoRouter.of(context).go(routeName);
+      final router = GoRouter.of(context);
+      const base = {'/', '/home', '/auth', '/sync', '/error', '/login-callback'};
+      if (base.contains(routeName)) {
+        router.go(routeName);
+      } else {
+        // Deep links (card details, settings, …) go on top of Home, so Back
+        // returns to the app instead of closing it.
+        router.go('/home');
+        router.push(routeName);
+      }
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${context.l10n.navigationError}: $e')),
+        AppSnackBar(content: Text('${context.l10n.navigationError}: $e')),
       );
     }
   }
@@ -46,7 +56,7 @@ class NavigationService {
       );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${context.l10n.navigationError}: $e')),
+        AppSnackBar(content: Text('${context.l10n.navigationError}: $e')),
       );
       return null;
     }
