@@ -80,16 +80,16 @@ class EmiCalculatorNotifier extends StateNotifier<EmiCalculatorState> {
   EmiCalculatorNotifier(this.ref)
     : super(
         EmiCalculatorState(
-          productAmount: 19797.0,
-          instantBankDiscount: 3000.0,
-          annualInterestRate: 17.25,
+          productAmount: 25000.0,
+          instantBankDiscount: 5000.0,
+          annualInterestRate: 18.0,
           tenureMonths: 3,
           bookingDate: DateTime.now(),
           customBillingStatementDay: 13,
           customGracePeriodDays: 20,
           isNoCostEmi: true,
           isCreditCard: true,
-          processingFee: 169.0,
+          processingFee: 199.0,
         ),
       ) {
     _autoSelectCardIfAvailable();
@@ -142,7 +142,7 @@ class EmiCalculatorNotifier extends StateNotifier<EmiCalculatorState> {
   }
 
   void updateTenure(int months) {
-    state = state.copyWith(tenureMonths: months);
+    state = state.copyWith(tenureMonths: months.clamp(1, 60));
     calculate();
   }
 

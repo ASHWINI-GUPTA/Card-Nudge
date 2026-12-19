@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/models/emi_calculation_model.dart';
 import '../providers/format_provider.dart';
+import '../theme/app_theme.dart';
 
+/// Schedule tab: one card per month with a principal / interest / GST bar.
 class EmiAmortizationTable extends ConsumerWidget {
   final List<AmortizationEntry> schedule;
   final bool isCreditCard;
@@ -16,122 +18,139 @@ class EmiAmortizationTable extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final formatHelper = ref.watch(formatHelperProvider);
-    final isDark = theme.brightness == Brightness.dark;
+    final cs = theme.colorScheme;
+    final fmt = ref.watch(formatHelperProvider);
+    final warn = context.status.warning;
+    int flex(double v) => (v * 100).round().clamp(1, 1 << 30);
 
-    if (schedule.isEmpty) {
-      return const SizedBox.shrink();
-    }
+    Widget key(Color c, String t) => Padding(
+          padding: const EdgeInsets.only(right: 14),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Container(width: 8, height: 8, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+            const SizedBox(width: 5),
+            Text(t, style: theme.textTheme.labelSmall?.copyWith(color: cs.onSurfaceVariant)),
+          ]),
+        );
 
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.calendar_month_outlined, color: theme.colorScheme.primary),
-                const SizedBox(width: 8),
-                Text(
-                  'Amortization Schedule',
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '*MRA (Monthly Repayment Amount) excludes taxes. Taxes reflect 18% GST billed in statement.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontStyle: FontStyle.italic,
-              ),
-            ),
-            const SizedBox(height: 16),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                columnSpacing: 16,
-                horizontalMargin: 8,
-                headingRowColor: WidgetStateProperty.all(
-                  theme.colorScheme.primary.withAlpha(isDark ? 40 : 20),
-                ),
-                columns: [
-                  const DataColumn(label: Text('#', style: TextStyle(fontWeight: FontWeight.bold))),
-                  const DataColumn(label: Text('Statement Date', style: TextStyle(fontWeight: FontWeight.bold))),
-                  const DataColumn(label: Text('MRA (EMI)', style: TextStyle(fontWeight: FontWeight.bold))),
-                  const DataColumn(label: Text('Principal', style: TextStyle(fontWeight: FontWeight.bold))),
-                  const DataColumn(label: Text('Interest', style: TextStyle(fontWeight: FontWeight.bold))),
-                  const DataColumn(label: Text('Balance', style: TextStyle(fontWeight: FontWeight.bold))),
-                  if (isCreditCard)
-                    const DataColumn(label: Text('Taxes (18%)', style: TextStyle(fontWeight: FontWeight.bold))),
-                ],
-                rows: schedule.map((entry) {
-                  final isFirstMonth = entry.monthNumber == 1;
-                  return DataRow(
-                    color: isFirstMonth && entry.daysInCycle != 30
-                        ? WidgetStateProperty.all(
-                            theme.colorScheme.tertiary.withAlpha(isDark ? 30 : 15),
-                          )
-                        : null,
-                    cells: [
-                      DataCell(
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              '${entry.monthNumber}',
-                              style: TextStyle(
-                                fontWeight: isFirstMonth ? FontWeight.bold : FontWeight.normal,
-                              ),
-                            ),
-                            if (isFirstMonth && entry.daysInCycle != 30)
-                              Padding(
-                                padding: const EdgeInsets.only(left: 4),
-                                child: Tooltip(
-                                  message: 'Adjusted for ${entry.daysInCycle} days',
-                                  child: Icon(Icons.info_outline, size: 14, color: theme.colorScheme.tertiary),
-                                ),
-                              ),
-                          ],
+    final small = theme.textTheme.labelSmall?.copyWith(color: cs.onSurfaceVariant);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+          child: Text(
+            'MRA (monthly repayment amount) excludes taxes. Taxes reflect 18% GST billed in the statement.',
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: cs.onSurfaceVariant, fontStyle: FontStyle.italic),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+          child: Row(children: [
+            key(cs.primary, 'Principal'),
+            key(warn, 'Interest'),
+            if (isCreditCard) key(cs.error, 'GST'),
+          ]),
+        ),
+        Container(
+          decoration: BoxDecoration(
+            color: cs.surfaceContainer,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (final e in schedule) ...[
+                if (e.monthNumber > 1) Divider(height: 1, color: cs.outlineVariant),
+                Container(
+                  color: e.monthNumber == 1 && e.daysInCycle != 30
+                      ? cs.primary.withAlpha(20)
+                      : null,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        CircleAvatar(
+                          radius: 14,
+                          backgroundColor: cs.surfaceContainerHighest,
+                          child: Text('${e.monthNumber}', style: theme.textTheme.labelMedium),
                         ),
-                      ),
-                      DataCell(
-                        Text(
-                          formatHelper.formatDate(entry.billingDate, format: 'dd/MM/yyyy'),
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          formatHelper.formatCurrency(entry.emiAmount),
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                      DataCell(Text(formatHelper.formatCurrency(entry.principalAmount))),
-                      DataCell(
-                        Text(
-                          formatHelper.formatCurrency(entry.interestAmount),
-                          style: TextStyle(color: Colors.red.shade700),
-                        ),
-                      ),
-                      DataCell(Text(formatHelper.formatCurrency(entry.balancePrincipal))),
-                      if (isCreditCard)
-                        DataCell(
-                          Text(
-                            formatHelper.formatCurrency(entry.gstTax),
-                            style: TextStyle(color: Colors.amber.shade900),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('${fmt.formatDate(e.billingDate, format: 'd MMM')} statement',
+                                  style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                              Text('due ${fmt.formatDate(e.dueDate, format: 'd MMM yyyy')}', style: small),
+                            ],
                           ),
                         ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(fmt.formatCurrency(e.emiAmount),
+                                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                            Text('EMI', style: small),
+                          ],
+                        ),
+                      ]),
+                      const SizedBox(height: 10),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: SizedBox(
+                          height: 5,
+                          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            Expanded(flex: flex(e.principalAmount), child: ColoredBox(color: cs.primary)),
+                            const SizedBox(width: 1),
+                            Expanded(flex: flex(e.interestAmount), child: ColoredBox(color: warn)),
+                            if (isCreditCard) ...[
+                              const SizedBox(width: 1),
+                              Expanded(flex: flex(e.gstTax), child: ColoredBox(color: cs.error)),
+                            ],
+                          ]),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 2,
+                        children: [
+                          Text('Principal ${fmt.formatCurrency(e.principalAmount)}', style: small),
+                          Text('Interest ${fmt.formatCurrency(e.interestAmount)}',
+                              style: small?.copyWith(color: warn)),
+                          if (isCreditCard)
+                            Text('GST ${fmt.formatCurrency(e.gstTax)}', style: small?.copyWith(color: cs.error)),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Balance after', style: small),
+                          Text(fmt.formatCurrency(e.balancePrincipal), style: small),
+                        ],
+                      ),
+                      if (e.monthNumber == 1 && e.daysInCycle != 30)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Row(children: [
+                            Icon(Icons.schedule, size: 13, color: cs.primary),
+                            const SizedBox(width: 6),
+                            Text('Adjusted for ${e.daysInCycle} days',
+                                style: small?.copyWith(color: cs.primary, fontWeight: FontWeight.w600)),
+                          ]),
+                        ),
                     ],
-                  );
-                }).toList(),
-              ),
-            ),
-          ],
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }
