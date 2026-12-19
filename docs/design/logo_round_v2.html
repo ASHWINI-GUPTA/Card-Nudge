@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Card Nudge · Round launcher variants</title>
+<style>
+:root{--bg:#eef0f6;--ink:#191c20;--mute:#5b5f68;--panel:#fff;--line:#dfe1e8}
+body.dark{--bg:#0b0d11;--ink:#e2e2e9;--mute:#9a9ea8;--panel:#15181d;--line:#2a2d33}
+*{box-sizing:border-box}body{margin:0;padding:28px 20px 60px;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,Segoe UI,sans-serif}
+.w{max-width:1100px;margin:0 auto}h1{margin:0;font-size:26px}.s{color:var(--mute);margin:4px 0 18px}
+.ctl{display:flex;gap:22px;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 18px;margin-bottom:20px}
+.ctl label{display:flex;gap:8px;align-items:center;font-size:14px}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:7px 15px;cursor:pointer}
+button.on{background:#1565ff;color:#fff;border-color:#1565ff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.card h2{margin:0;font-size:17px}.card p{margin:0;color:var(--mute);font-size:13.5px}
+.hero{display:flex;justify-content:center}.hero svg{width:190px;height:190px;border-radius:50%;box-shadow:0 8px 18px #0003}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#8883;padding:10px;border-radius:12px}
+.row svg{width:64px;height:64px}.row .a{border-radius:50%}.row .b{border-radius:30%}.row .c{border-radius:16%}.row .d{border-radius:50% 50% 50% 6%}
+.row svg.m{width:40px;height:40px;border-radius:50%}.row svg.t{width:26px;height:26px;border-radius:50%}
+.home{display:flex;justify-content:space-around;padding:12px;border-radius:14px;background:linear-gradient(135deg,#2b3a67,#6a4c93)}
+.home div{text-align:center;color:#fff;font-size:10px}.home svg{width:52px;height:52px;display:block;margin:0 auto 4px}
+.home .a{border-radius:50%}.home .b{border-radius:30%}.zone{display:none}body.z .zone{display:inline}
+</style></head><body><div class="w">
+<h1>Card Nudge · Round launcher variants</h1>
+<p class="s">The existing logo stays for in-app use. These are the same card + bell redrawn so the whole composition sits inside the circle, instead of a wide card floating in it.</p>
+<div class="ctl"><label><input type="checkbox" id="z"> Show Android safe-zone ring (66%)</label><button id="t">Toggle dark</button></div>
+<div class="grid" id="g"></div></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="cb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f86ff"/><stop offset="1" stop-color="#0b4fe0"/></linearGradient>
+<linearGradient id="ob" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3a"/><stop offset="1" stop-color="#ff4a1c"/></linearGradient>
+<linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd96e"/><stop offset="1" stop-color="#e8a317"/></linearGradient>
+<symbol id="bellS" viewBox="0 0 100 100"><path d="M50 10c-4 0-7 3-7 7v2C32 22 25 31 25 43v14c0 6-3 10-8 14v4h66v-4c-5-4-8-8-8-14V43c0-12-7-21-18-24v-2c0-4-3-7-7-7Zm-11 74a11 11 0 0 0 22 0Z"/></symbol>
+</defs></svg>
+<script>
+// 108x108 adaptive canvas. Card 60x40 drawn around (0,0); badge top-right.
+const card=(o={})=>`
+<g ${o.shadow?'filter="url(#sh)"':''}>
+ <rect x="-30" y="-20" width="60" height="40" rx="6" fill="url(#cb)" ${o.stroke?`stroke="${o.stroke}" stroke-width="2.4"`:''}/>
+ <rect x="-30" y="-11" width="60" height="7.5" fill="#0a2f93" opacity=".75"/>
+ <rect x="-24" y="-1" width="9" height="7" rx="1.8" fill="url(#gd)"/>
+ <g fill="#fff" opacity=".9"><rect x="-24" y="10" width="9" height="2.4" rx="1.2"/><rect x="-12" y="10" width="9" height="2.4" rx="1.2"/><rect x="0" y="10" width="9" height="2.4" rx="1.2"/><rect x="12" y="10" width="8" height="2.4" rx="1.2"/></g>
+</g>`;
+const badge=(x,y,r,ring)=>`<g transform="translate(${x} ${y})"><circle r="${r}" fill="url(#ob)" ${ring?`stroke="${ring}" stroke-width="2.2"`:''}/><svg x="${-r*0.62}" y="${-r*0.62}" width="${r*1.24}" height="${r*1.24}" fill="#fff4ec"><use href="#bellS"/></svg></g>`;
+const V=[
+ {n:'A · Centered, tilted',d:'Card tilts 8° and sits slightly low-left, so card + badge together centre in the circle. Closest to your original.',
+  bg:'<defs><radialGradient id="ba" cx=".5" cy=".3" r=".95"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dde9ff"/></radialGradient></defs><rect width="108" height="108" fill="url(#ba)"/>',
+  fg:`<g transform="translate(48 61) rotate(-8) scale(1.12)">${card({shadow:1})}</g>${badge(75,35,15,'#fff')}`},
+ {n:'B · Big & bold',d:'Card enlarged to the edge of the safe zone with a sticker outline. Reads best at tiny sizes.',
+  bg:'<defs><radialGradient id="bb" cx=".5" cy=".3" r=".9"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfe0ff"/></radialGradient></defs><rect width="108" height="108" fill="url(#bb)"/>',
+  fg:`<g transform="translate(47 62) rotate(-6) scale(1.22)">${card({shadow:1,stroke:'#fff'})}</g>${badge(77,33,17,'#fff')}`},
+ {n:'C · Navy night',d:'Same artwork on deep navy with a faint ripple behind the badge to hint at the “nudge”.',
+  bg:'<defs><radialGradient id="cn" cx=".5" cy=".3" r=".95"><stop offset="0" stop-color="#2a56c4"/><stop offset="1" stop-color="#081a52"/></radialGradient></defs><rect width="108" height="108" fill="url(#cn)"/><g fill="none" stroke="#fff"><circle cx="76" cy="36" r="24" opacity=".12"/><circle cx="76" cy="36" r="36" opacity=".08"/></g>',
+  fg:`<g transform="translate(48 61) rotate(-8) scale(1.12)">${card({shadow:1,stroke:'#cfe0ff'})}</g>${badge(75,35,15,'#0b2a78')}`},
+ {n:'D · Warm cream',d:'Cream background makes the blue card and orange badge complementary. Friendly and calm.',
+  bg:'<defs><radialGradient id="cw" cx=".5" cy=".3" r=".95"><stop offset="0" stop-color="#fffaf1"/><stop offset="1" stop-color="#ffe3c2"/></radialGradient></defs><rect width="108" height="108" fill="url(#cw)"/>',
+  fg:`<g transform="translate(48 61) rotate(-8) scale(1.12)">${card({shadow:1})}</g>${badge(75,35,15,'#fffaf1')}`},
+];
+const mk=v=>`<svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg"><defs><filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="2.5" stdDeviation="2.2" flood-opacity=".3"/></filter></defs>${v.bg}${v.fg}<circle class="zone" cx="54" cy="54" r="36" fill="none" stroke="#fff" stroke-width=".8" stroke-dasharray="3 2"/></svg>`;
+const g=document.getElementById('g');
+V.forEach((v,i)=>{const s=mk(v);const c=document.createElement('div');c.className='card';
+ c.innerHTML=`<h2>${v.n}</h2><div class="hero">${s}</div>
+ <div class="row">${[['a'],['b'],['c'],['d']].map(x=>s.replace('<svg ',`<svg class="${x[0]}" `)).join('')}</div>
+ <div class="row">${s.replace('<svg ','<svg class="m" ')}${s.replace('<svg ','<svg class="t" ')}</div>
+ <div class="home"><div>${s.replace('<svg ','<svg class="a" ')}Card Nudge</div><div>${s.replace('<svg ','<svg class="b" ')}Card Nudge</div></div>
+ <p>${v.d}</p><button data-i="${i}">Pick this</button>`;g.appendChild(c)});
+g.onclick=e=>{const b=e.target.closest('button');if(b)b.classList.toggle('on')};
+document.getElementById('z').onchange=e=>document.body.classList.toggle('z',e.target.checked);
+document.getElementById('t').onclick=()=>document.body.classList.toggle('dark');
+</script></body></html>

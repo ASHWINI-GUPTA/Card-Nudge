@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Card Nudge · Logo iterations</title>
+<style>
+:root{--bg:#eef0f6;--ink:#191c20;--mute:#5b5f68;--panel:#fff;--line:#dfe1e8;--blue:#1565ff;--navy:#0b2a6f;--orange:#ff5a2a;--gold:#f2b632}
+:root[data-theme=dark]{--bg:#0b0d11;--ink:#e2e2e9;--mute:#9a9ea8;--panel:#15181d;--line:#2a2d33}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif;padding:32px 20px 64px}
+.wrap{max-width:1100px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+h1{margin:0;font-size:26px}
+header p{margin:4px 0 0;color:var(--mute)}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:8px 16px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.card.cur{outline:2px dashed var(--mute);outline-offset:-2px}
+.tag{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.card h2{margin:0;font-size:18px}
+.card p{margin:0;color:var(--mute);font-size:13.5px}
+.hero{display:flex;justify-content:center;padding:14px;border-radius:14px;background:repeating-conic-gradient(#0000 0 25%,#8881 0 50%) 0 0/16px 16px}
+.hero svg{width:168px;height:168px;filter:drop-shadow(0 8px 14px #0003)}
+.sizes{display:flex;align-items:flex-end;gap:14px}
+.sizes svg{display:block}
+.row{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.home{display:flex;gap:10px;background:linear-gradient(135deg,#2b3a67,#6a4c93);padding:10px 12px;border-radius:14px}
+.home span{display:block;text-align:center;color:#fff;font-size:9px}
+.word{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;letter-spacing:-.01em}
+.word b{color:var(--blue)}
+.pick{align-self:flex-start}
+.pick.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+#sel{margin-top:28px;padding:16px 20px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Card Nudge · Logo iterations</h1>
+    <p>Six directions plus the current icon. Each is shown at hero size, launcher sizes, on a home screen and as a lockup. Pick favourites.</p>
+  </div>
+  <button id="theme">Toggle dark</button>
+</header>
+
+<!-- Shared defs -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="gBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b8cff"/><stop offset="1" stop-color="#0a3fd1"/></linearGradient>
+    <linearGradient id="gDeep" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b4fd8"/><stop offset="1" stop-color="#0b1e5c"/></linearGradient>
+    <linearGradient id="gOrange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ff4a1f"/></linearGradient>
+    <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd76a"/><stop offset="1" stop-color="#e49a12"/></linearGradient>
+    <linearGradient id="gMint" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#27d6a0"/><stop offset="1" stop-color="#0a8f78"/></linearGradient>
+    <!-- bell path, 100x100 box -->
+    <symbol id="bell" viewBox="0 0 100 100"><path d="M50 10c-4 0-7 3-7 7v2C32 22 25 31 25 43v14c0 6-3 10-8 14v4h66v-4c-5-4-8-8-8-14V43c0-12-7-21-18-24v-2c0-4-3-7-7-7Zm-11 74a11 11 0 0 0 22 0Z"/></symbol>
+  </defs>
+</svg>
+
+<div class="grid" id="grid"></div>
+<div id="sel">Selected: <b id="selTxt">none yet</b></div>
+</div>
+
+<script>
+// Each concept returns SVG inner markup on a 256x256 canvas (squircle already included).
+const sq = (fill, extra='') => `<rect width="256" height="256" rx="58" fill="${fill}"/>${extra}`;
+const bell = (x,y,s,fill,extra='') => `<svg x="${x}" y="${y}" width="${s}" height="${s}" fill="${fill}" ${extra}><use href="#bell"/></svg>`;
+
+const concepts = [
+ {id:'current', name:'0 · Current', cur:true, note:'Flat-lit card with chip and orange bell badge. Detailed; reads poorly under 48px.',
+  body:`<image href="current_icon.png" width="256" height="256"/>`, plain:true},
+
+ {id:'badge', name:'1 · Card + bell badge', note:'Same story, simplified: card silhouette, stripe, bell badge. No chip or digits, so it survives small sizes.',
+  body: sq('url(#gBlue)') +
+   `<rect x="34" y="78" width="168" height="116" rx="20" fill="#fff"/>
+    <rect x="34" y="104" width="168" height="26" fill="#0b2a6f" opacity=".85"/>
+    <rect x="52" y="152" width="44" height="12" rx="6" fill="#0b2a6f" opacity=".35"/>
+    <circle cx="188" cy="82" r="48" fill="url(#gOrange)"/>
+    ${bell(160,54,56,'#fff')}`},
+
+ {id:'notch', name:'2 · Card + dot', note:'Bold card with the notification dot overlapping its corner. Fewest elements of the set, so it holds up best at 24px.',
+  body: sq('url(#gDeep)') +
+   `<path d="M44 76h126a46 46 0 0 0 42 42v60a22 22 0 0 1-22 22H44a22 22 0 0 1-22-22V98a22 22 0 0 1 22-22Z" transform="translate(6 6)" fill="#fff"/>
+    <rect x="28" y="108" width="190" height="26" fill="#0b2a6f" transform="translate(6 6)" opacity=".9"/>
+    <circle cx="198" cy="64" r="30" fill="url(#gOrange)"/>
+    <circle cx="198" cy="64" r="11" fill="#fff"/>`},
+
+ {id:'bellcard', name:'3 · Bell with card face', note:'Big bell silhouette, with the card stripe running through it. Leads with the “nudge”.',
+  body: sq('url(#gBlue)') +
+   `${bell(36,30,184,'#fff')}
+    <rect x="82" y="104" width="92" height="26" fill="#0b2a6f" opacity=".85"/>
+    <circle cx="190" cy="62" r="22" fill="url(#gOrange)" stroke="#1b4fd8" stroke-width="8"/>`},
+
+ {id:'mono', name:'4 · Monoline', note:'Outline-only mark. Works as a status-bar / notification icon (Android requires monochrome).',
+  body: sq('#0b0f1a') +
+   `<rect x="38" y="82" width="180" height="120" rx="24" fill="none" stroke="#6ea8ff" stroke-width="12"/>
+    <path d="M38 118h180" stroke="#6ea8ff" stroke-width="12"/>
+    <rect x="62" y="156" width="52" height="12" rx="6" fill="#6ea8ff"/>
+    <circle cx="200" cy="82" r="26" fill="#ff5a2a"/>`},
+
+ {id:'chip', name:'5 · Gold chip nudge', note:'Chip becomes the hero. Gold on deep navy feels premium; ripple rings hint at the nudge.',
+  body: sq('url(#gDeep)') +
+   `<circle cx="128" cy="128" r="104" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="2"/>
+    <circle cx="128" cy="128" r="80" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="2"/>
+    <rect x="76" y="92" width="104" height="80" rx="20" fill="url(#gGold)"/>
+    <path d="M76 120h104M76 144h104M112 92v80M144 92v80" stroke="#8a5a00" stroke-opacity=".55" stroke-width="5" fill="none"/>
+    <rect x="112" y="120" width="32" height="24" rx="8" fill="url(#gGold)" stroke="#8a5a00" stroke-opacity=".55" stroke-width="5"/>
+    <circle cx="190" cy="70" r="20" fill="url(#gOrange)"/>`},
+
+ {id:'mint', name:'6 · Mint tick', note:'Reframes the app as “you’re on top of it”: card with a check, soft green. Calmer than a red alert.',
+  body: sq('url(#gMint)') +
+   `<rect x="36" y="76" width="184" height="120" rx="24" fill="#fff"/>
+    <rect x="36" y="102" width="184" height="24" fill="#0a8f78" opacity=".25"/>
+    <circle cx="128" cy="150" r="30" fill="#0a8f78"/>
+    <path d="M114 150l10 11 19-23" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="206" cy="68" r="20" fill="url(#gOrange)"/>`},
+];
+
+const svg = (c, s) => `<svg viewBox="0 0 256 256" width="${s}" height="${s}" xmlns="http://www.w3.org/2000/svg">${c.body}</svg>`;
+
+const grid = document.getElementById('grid');
+concepts.forEach(c=>{
+  const el = document.createElement('div');
+  el.className = 'card' + (c.cur?' cur':'');
+  el.innerHTML = `
+    <div class="tag">${c.cur?'Reference':'Concept'}</div>
+    <h2>${c.name}</h2>
+    <div class="hero">${svg(c,168)}</div>
+    <div class="row">
+      <div class="sizes">${[96,64,48,32,24].map(s=>svg(c,s)).join('')}</div>
+      <div class="home"><div>${svg(c,44)}<span>Card Nudge</span></div></div>
+    </div>
+    <div class="word">${svg(c,28)}<span>Card <b>Nudge</b></span></div>
+    <p>${c.note}</p>
+    ${c.cur?'':`<button class="pick" data-id="${c.id}">Pick this</button>`}`;
+  grid.appendChild(el);
+});
+
+// fix concept 3 clip (use bell as clip path properly)
+document.querySelectorAll('[clip-path="url(#bellclip)"]').forEach(n=>n.removeAttribute('clip-path'));
+
+const picked = new Set();
+grid.addEventListener('click', e=>{
+  const b = e.target.closest('.pick'); if(!b) return;
+  const id = b.dataset.id;
+  picked.has(id) ? picked.delete(id) : picked.add(id);
+  b.classList.toggle('on', picked.has(id));
+  document.getElementById('selTxt').textContent = picked.size ? [...picked].join(', ') : 'none yet';
+});
+document.getElementById('theme').onclick = ()=>{
+  const r = document.documentElement;
+  r.dataset.theme = r.dataset.theme==='dark' ? 'light' : 'dark';
+};
+</script>
+</body>
+</html>

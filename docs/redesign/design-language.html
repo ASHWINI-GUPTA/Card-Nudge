@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card Nudge — Design language</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+html{--ff:Roboto,'Segoe UI',system-ui,sans-serif}
+body{margin:0;font:400 16px/24px var(--ff),'Segoe UI',system-ui,sans-serif}
+.doc[data-theme]{--bg:var(--md-surface);--tx:var(--md-on-surface);--mu:var(--md-on-surface-variant);--line:var(--md-outline-variant);background:var(--bg);color:var(--tx);min-height:100vh}
+.wrap{max-width:1040px;margin:0 auto;padding:24px 24px 96px}
+header{display:flex;align-items:center;gap:16px;padding:8px 0 24px}
+header img{width:56px;height:56px;border-radius:14px}
+header h1{font:400 36px/44px var(--ff);margin:0}header p{margin:0;color:var(--mu)}
+header .sp{flex:1}
+.btn{height:40px;padding:0 20px;border-radius:99px;border:1px solid var(--md-outline);background:none;color:var(--tx);font:500 14px var(--ff);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+nav.toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+nav.toc a{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--md-outline);color:var(--tx);text-decoration:none;font:500 13px/30px var(--ff)}
+section{margin-top:48px}
+h2{font:400 28px/36px var(--ff);margin:0 0 4px}h2+p{margin:0 0 20px;color:var(--mu)}
+h3{font:500 16px/24px var(--ff);margin:24px 0 8px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g6{grid-template-columns:repeat(6,1fr)}
+.card{background:var(--md-surface-container);border-radius:16px;padding:16px}
+.sw{border-radius:12px;padding:12px;min-height:76px;display:flex;flex-direction:column;justify-content:space-between;font:500 12px/16px var(--ff)}
+.sw small{display:block;font:400 11px var(--ff);opacity:.85;font-family:ui-monospace,Consolas,monospace}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pair>div{border-radius:16px;padding:12px;background:var(--p-bg);color:var(--p-tx)}
+code,.mono{font:12px ui-monospace,Consolas,monospace}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}th{color:var(--mu);font-weight:500}
+.ty{display:grid;grid-template-columns:150px 1fr 150px;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+.ty .n{color:var(--mu);font:500 12px var(--ff)}.ty .m{color:var(--mu);font:12px ui-monospace,Consolas,monospace;text-align:right}
+.shape{height:84px;background:var(--md-primary-container);color:var(--md-on-primary-container);display:grid;place-items:center;font:500 13px var(--ff)}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.ico{background:var(--md-surface-container);border-radius:12px;padding:14px 6px 10px;text-align:center;font:400 11px/14px ui-monospace,Consolas,monospace}
+.ico svg{display:block;margin:0 auto 8px;fill:currentColor}
+.dd{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.do,.dont{border-radius:16px;padding:16px;font-size:14px}
+.do{background:var(--md-success-container);color:var(--md-on-success-container)}.dont{background:var(--md-error-container);color:var(--md-on-error-container)}
+.do b,.dont b{display:block;margin-bottom:4px}ul{margin:0;padding-left:18px}
+/* component demos */
+.demo{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.b-f{height:40px;padding:0 24px;border:0;border-radius:99px;background:var(--md-primary);color:var(--md-on-primary);font:500 14px var(--ff)}
+.b-t{height:40px;padding:0 24px;border:0;border-radius:99px;background:var(--md-secondary-container);color:var(--md-on-secondary-container);font:500 14px var(--ff)}
+.b-o{height:40px;padding:0 24px;border:1px solid var(--md-outline);border-radius:99px;background:none;color:var(--md-primary);font:500 14px var(--ff)}
+.b-x{height:40px;padding:0 12px;border:0;background:none;color:var(--md-primary);font:500 14px var(--ff)}
+.chip{height:32px;padding:0 12px;border:1px solid var(--md-outline);border-radius:8px;display:inline-flex;align-items:center;font:500 14px var(--ff)}
+.chip.on{background:var(--md-secondary-container);color:var(--md-on-secondary-container);border-color:transparent}
+.pill{height:24px;padding:0 8px;border-radius:8px;display:inline-flex;align-items:center;font:500 12px var(--ff)}
+.field{border:1px solid var(--md-outline);border-radius:12px;padding:8px 16px;width:240px}.field small{display:block;color:var(--mu);font:400 12px var(--ff)}.field b{font:400 16px/24px var(--ff)}
+.nav{display:flex;background:var(--md-surface-container);border-radius:16px;padding:12px 8px;width:360px}
+.nav div{flex:1;text-align:center;font:500 12px var(--ff);color:var(--mu)}.nav i{display:block;width:64px;height:32px;border-radius:16px;margin:0 auto 4px;display:grid;place-items:center}
+.nav .on i{background:var(--md-secondary-container);color:var(--md-on-secondary-container)}.nav .on{color:var(--tx)}
+.fabx{width:56px;height:56px;border-radius:16px;background:var(--md-primary-container);color:var(--md-on-primary-container);display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.28)}
+.snack{background:var(--md-inverse-surface);color:var(--md-inverse-on-surface);border-radius:4px;padding:14px 16px;font:400 14px/20px var(--ff);width:340px;display:flex;justify-content:space-between}
+.snack b{color:var(--md-inverse-primary);font-weight:500}
+.cface{width:320px;height:200px;border-radius:20px;padding:16px 18px;color:#fff;background:linear-gradient(135deg,var(--c1),var(--c2));display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 14px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22)}
+.cface .top{display:flex;justify-content:space-between;align-items:flex-start}
+.cface .id{display:flex;gap:10px;align-items:center}.cface .id img{width:34px;height:34px;border-radius:9px;background:#fff;padding:3px}
+.cface .n{font:500 11px var(--ff);opacity:.85}.cface .nm{font:500 16px var(--ff)}
+.cface .chip2{width:40px;height:30px;border-radius:7px;background:linear-gradient(135deg,#f4dd9a,#c2a24c)}
+.cface .bot{display:flex;justify-content:space-between;align-items:flex-end;font:500 15px var(--ff);letter-spacing:.16em}
+.cface .bot img{height:22px}
+.cface .pl{font:500 11px var(--ff);padding:4px 8px;border-radius:8px;background:#FF5C50}
+.anno li{margin-bottom:6px}
+.ring{width:56px;height:56px;border-radius:50%;background:conic-gradient(var(--md-primary) 72%,var(--md-surface-container-highest) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px))}
+@media(max-width:760px){.g4,.g6,.g3{grid-template-columns:repeat(2,1fr)}.dd,.pair{grid-template-columns:1fr}.ty{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="doc" data-theme="light" id="doc"><div class="wrap">
+<header><img src="assets/app_icon.png" alt="Card Nudge"><div><h1>Card Nudge design language</h1><p>Material Design 3 · light &amp; dark · v1.0</p></div><div class="sp"></div><a class="btn" href="index.html">Screen mockups</a><button class="btn" id="tg">Dark</button></header>
+<nav class="toc"><a href="#brand">Brand</a><a href="#color">Colour</a><a href="#type">Type</a><a href="#shape">Shape</a><a href="#elev">Elevation</a><a href="#space">Spacing</a><a href="#icons">Icons</a><a href="#comp">Components</a><a href="#card">Card face</a><a href="#motion">Motion</a><a href="#rules">Rules</a></nav>
+
+<section id="brand"><h2>Brand</h2><p>The palette comes from the launcher icon: a blue card and an orange bell. Blue is the app, orange is the nudge.</p>
+<div class="grid g3">
+ <div class="card" style="display:flex;gap:16px;align-items:center"><img src="assets/app_icon.png" width="96" height="96" alt=""><div><b>App icon</b><br><span style="color:var(--mu);font-size:14px">assets/icons/icon.png. Use as is on auth, about and empty states. Never recolour.</span></div></div>
+ <div class="card"><div class="sw" style="background:#005CF4;color:#fff">Brand blue<small>#005CF4</small></div><p style="font-size:14px;color:var(--mu);margin:12px 0 0">Seed of the whole scheme. Becomes <code>primary</code>.</p></div>
+ <div class="card"><div class="sw" style="background:#F94010;color:#fff">Bell orange<small>#F94010</small></div><p style="font-size:14px;color:var(--mu);margin:12px 0 0">Becomes <code>tertiary</code>. Only for "nudge" moments, never status.</p></div>
+</div></section>
+
+<section id="color"><h2>Colour</h2><p>Every colour is a Material 3 role. Use the role, never the hex. Values below are read live from tokens.css — toggle the theme to see both.</p>
+<div id="roles"></div>
+<h3>Status — roles M3 doesn't have</h3>
+<div class="grid g4" id="status"></div>
+<h3>Which colour means what</h3>
+<table><tr><th>Meaning</th><th>Role</th><th>Used for</th></tr>
+<tr><td>Overdue / over-limit</td><td><code>error</code> / <code>errorContainer</code></td><td>Overdue pill, high utilization, destructive actions</td></tr>
+<tr><td>Due soon / watch</td><td><code>warning</code> / <code>warningContainer</code></td><td>Due within 7 days, 30–70% utilization</td></tr>
+<tr><td>Paid / healthy</td><td><code>success</code> / <code>successContainer</code></td><td>On-time tag, under-30% utilization, paid ticks</td></tr>
+<tr><td>Nudge</td><td><code>tertiary</code> / <code>tertiaryContainer</code></td><td>"Found in SMS", reminders, the bell. A highlight, not a status.</td></tr>
+<tr><td>Primary action</td><td><code>primary</code></td><td>Filled buttons, selected progress, today marker</td></tr>
+<tr><td>Selection</td><td><code>secondaryContainer</code></td><td>Nav indicator, selected chips and segments</td></tr></table>
+<h3>Chart colours</h3><div class="demo" id="chart"></div>
+</section>
+
+<section id="type"><h2>Typography</h2><p>Roboto with the standard Material 3 type scale. Money is always <b>Display medium</b> (hero) or <b>Headline</b>. Weights stay 400 and 500.</p><div id="tscale"></div></section>
+
+<section id="shape"><h2>Shape</h2><p>Material 3 corner scale. Larger surfaces get larger corners.</p>
+<div class="grid g6">
+ <div class="shape" style="border-radius:4px">xs · 4<br>snackbar</div><div class="shape" style="border-radius:8px">sm · 8<br>chip, pill</div><div class="shape" style="border-radius:12px">md · 12<br>text field</div>
+ <div class="shape" style="border-radius:16px">lg · 16<br>card, FAB</div><div class="shape" style="border-radius:28px">xl · 28<br>sheet, dialog</div><div class="shape" style="border-radius:99px">full<br>button, nav</div></div></section>
+
+<section id="elev"><h2>Elevation</h2><p>Depth is tonal, not shadow. Higher surface = lighter in dark theme, tinted in light. Shadows only on the FAB and floating sheets.</p>
+<div class="grid g6" id="surf"></div></section>
+
+<section id="space"><h2>Spacing &amp; layout</h2><p>4dp grid. 16dp screen margin, 12dp between cards, 24dp between sections.</p>
+<div class="demo" id="sp"></div>
+<table style="margin-top:16px"><tr><th>Item</th><th>Value</th></tr><tr><td>Screen margin</td><td>16dp (compact width)</td></tr><tr><td>Card padding</td><td>16dp</td></tr><tr><td>Card gap</td><td>12dp</td></tr><tr><td>Section gap</td><td>24dp, title 22sp</td></tr><tr><td>Touch target</td><td>min 48 × 48dp</td></tr><tr><td>Bottom nav</td><td>80dp, content bottom padding 96dp, FAB 16dp above it</td></tr></table></section>
+
+<section id="icons"><h2>Icons</h2><p>Material Icons only, 24dp. Navigation uses an outlined icon when inactive and the filled one when active (as the app does today).</p><div class="icons" id="iconGrid"></div></section>
+
+<section id="comp"><h2>Components</h2><p>All standard Material 3 widgets, themed once in <code>AppTheme</code>. No custom variants unless listed.</p>
+<h3>Buttons</h3><div class="demo"><button class="b-f">Filled</button><button class="b-t">Tonal</button><button class="b-o">Outlined</button><button class="b-x">Text</button><div class="fabx" title="FAB">+</div></div>
+<h3>Chips &amp; status pills</h3><div class="demo"><span class="chip on">✓ Due soon</span><span class="chip">Overutilized</span><span class="chip">Auto-debit</span>
+ <span class="pill" style="background:var(--md-error-container);color:var(--md-on-error-container)">Overdue 2d</span><span class="pill" style="background:var(--md-warning-container);color:var(--md-on-warning-container)">7 days</span><span class="pill" style="background:var(--md-success-container);color:var(--md-on-success-container)">On time</span><span class="pill" style="background:var(--md-tertiary-container);color:var(--md-on-tertiary-container)">Found in SMS</span></div>
+<h3>Text field · navigation bar · snackbar</h3><div class="demo"><div class="field"><small>Credit limit</small><b>₹1,50,000</b></div>
+<div class="nav"><div class="on"><i>▦</i>Dashboard</div><div><i>▭</i>Cards</div><div><i>▤</i>Dues</div><div><i>⚙</i>Settings</div></div>
+<div class="snack">Payment logged <b>Undo</b></div></div>
+<h3>Where each is used</h3>
+<table><tr><th>Component</th><th>Flutter</th><th>Used in Card Nudge for</th></tr>
+<tr><td>Navigation bar</td><td><code>NavigationBar</code></td><td>Dashboard · Cards · Dues · Settings. Badge on Dues = unpaid count.</td></tr>
+<tr><td>FAB</td><td><code>FloatingActionButton</code></td><td>Add menu: new card, log payment, paste message</td></tr>
+<tr><td>Filled card</td><td><code>Card</code> (surfaceContainer)</td><td>Metrics, due rows, history, settings groups</td></tr>
+<tr><td>Segmented button</td><td><code>SegmentedButton</code></td><td>Upcoming / Paid, network, year, payment amount</td></tr>
+<tr><td>Filter chip</td><td><code>FilterChip</code></td><td>Wallet filters, bank suggestions</td></tr>
+<tr><td>Bottom sheet</td><td><code>showModalBottomSheet</code></td><td>Log payment, bank picker, review bill, paste message</td></tr>
+<tr><td>Snackbar</td><td><code>SnackBar</code></td><td>Confirmations, with Undo where reversible</td></tr>
+<tr><td>Carousel</td><td><code>PageView</code> (viewportFraction ≈ .8)</td><td>Wallet</td></tr></table></section>
+
+<section id="card"><h2>Card face</h2><p>The one place that is <i>not</i> themed: a credit card looks like its bank in both light and dark.</p>
+<div class="demo" style="align-items:flex-start;gap:32px">
+ <div class="cface" style="--c1:#1D5BD6;--c2:#0A1633"><div class="top"><div class="id"><img src="assets/banks/HDFC.svg" alt=""><div><div class="n">HDFC Bank</div><div class="nm">Millennia</div></div></div><span class="pl" style="background:#FFB224;color:#2a1c00">7 days</span></div><div class="chip2"></div><div class="bot"><span>•••• 1122</span><img src="assets/networks/MASTERCARD.svg" alt=""></div></div>
+ <ol class="anno"><li><b>Gradient:</b> bank colour at top-left to the same colour mixed 75% with black, 135°.</li><li><b>Bank logo:</b> assets/bank_icons/*.svg on a white 34dp rounded tile.</li><li><b>Network:</b> assets/card_networks_icons/*.svg, bottom-right, 20–30dp tall.</li><li><b>Status pill</b> top-right, error / warning / neutral.</li><li>Radius 20dp, ratio 1.586, soft shadow, 1px inner top highlight.</li><li>Numbers always masked: •••• 1122.</li></ol></div></section>
+
+<section id="motion"><h2>Motion</h2><p>Quick, quiet, purposeful. Standard easing for most things; emphasized for large moves like sheets and the card carousel.</p>
+<table><tr><th>Token</th><th>Curve / time</th><th>Use</th></tr><tr><td>standard</td><td>cubic-bezier(.2, 0, 0, 1) · 200ms</td><td>Chips, switches, state changes</td></tr><tr><td>emphasized decelerate</td><td>cubic-bezier(.05, .7, .1, 1) · 350–500ms</td><td>Sheets, carousel snap, hero ring sweep</td></tr><tr><td>emphasized accelerate</td><td>cubic-bezier(.3, 0, .8, .15) · 200ms</td><td>Dismissals</td></tr></table></section>
+
+<section id="rules"><h2>Rules of thumb</h2><p>Keep new screens consistent without re-reading the whole spec.</p>
+<div class="dd"><div class="do"><b>Do</b><ul><li>Pick colours by role (<code>colorScheme.primary</code>, <code>context.status.success</code>)</li><li>Put the most important number first, large</li><li>Let colour carry status, plus a word ("Overdue 2d")</li><li>Use tonal containers for emphasis, filled buttons for the one main action</li><li>Support light and dark from day one</li></ul></div>
+<div class="dont"><b>Don't</b><ul><li>Hard-code <code>Color(0xFF43A047)</code> or <code>Colors.orange</code></li><li>Use tertiary for overdue or errors</li><li>Colour the app bar blue with white text</li><li>Use bold 700–900 weights, or more than one filled button per view</li><li>Recolour bank or network logos</li></ul></div></div></section>
+</div></div>
+<script>
+const doc=document.getElementById('doc'),cs=()=>getComputedStyle(doc);
+const ROLES=[['Primary',['primary','on-primary','primary-container','on-primary-container']],['Secondary',['secondary','on-secondary','secondary-container','on-secondary-container']],['Tertiary · nudge',['tertiary','on-tertiary','tertiary-container','on-tertiary-container']],['Error',['error','on-error','error-container','on-error-container']],['Surface',['surface','on-surface','surface-variant','on-surface-variant','outline','outline-variant']],['Surface containers',['surface-container-lowest','surface-container-low','surface-container','surface-container-high','surface-container-highest','surface-dim']],['Inverse',['inverse-surface','inverse-on-surface','inverse-primary','scrim']]];
+const dark=c=>{const h=c.replace('#','');const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return (r*299+g*587+b*114)/1000<140};
+function sw(role){const v=cs().getPropertyValue('--md-'+role).trim();return `<div class="sw" style="background:${v};color:${dark(v)?'#fff':'#111'}">${role}<small>${v}</small></div>`}
+function paint(){
+ document.getElementById('roles').innerHTML=ROLES.map(([t,r])=>`<h3>${t}</h3><div class="grid g4">${r.map(sw).join('')}</div>`).join('');
+ document.getElementById('status').innerHTML=['success','on-success','success-container','on-success-container','warning','on-warning','warning-container','on-warning-container'].map(sw).join('');
+ document.getElementById('surf').innerHTML=[['Level 0','surface'],['Level 1','surface-container-low'],['Level 2','surface-container'],['Level 3','surface-container-high'],['Level 4','surface-container-highest'],['Bright','surface-bright']].map(([n,r])=>{const v=cs().getPropertyValue('--md-'+r).trim();return `<div class="sw" style="background:${v};border:1px solid var(--line);color:var(--tx)">${n}<small>${r}</small></div>`}).join('')}
+const TS=[['Display medium','45 / 52 · 400','2,31,110','font:400 45px/52px var(--ff)','Hero amounts'],['Display small','36 / 44 · 400','₹48,320','font:400 36px/44px var(--ff)','Login headline'],['Headline medium','28 / 36 · 400','Dues','font:400 28px/36px var(--ff)','Screen titles'],['Title large','22 / 28 · 400','Needs a nudge','font:400 22px/28px var(--ff)','Section titles'],['Title medium','16 / 24 · 500','HDFC Millennia','font:500 16px/24px var(--ff)','List titles, amounts'],['Title small','14 / 20 · 500','Statement 4 Dec','font:500 14px/20px var(--ff)','Group headers'],['Body large','16 / 24 · 400','Pay today to skip the late fee.','font:400 16px/24px var(--ff)','Paragraphs, inputs'],['Body medium','14 / 20 · 400','Every card and bill in one place.','font:400 14px/20px var(--ff)','Secondary text'],['Body small','12 / 16 · 400','••1122 · 24 Dec','font:400 12px/16px var(--ff)','Captions, subtitles'],['Label large','14 / 20 · 500','Log payment','font:500 14px/20px var(--ff)','Buttons'],['Label medium','12 / 16 · 500','Dashboard','font:500 12px/16px var(--ff)','Nav labels, pills'],['Label small','11 / 16 · 500','Utilization','font:500 11px/16px var(--ff)','Card meta']];
+document.getElementById('tscale').innerHTML=TS.map(r=>`<div class="ty"><span class="n">${r[0]}<br>${r[1]}</span><span style="${r[3]}">${r[2]}</span><span class="m">${r[4]}</span></div>`).join('');
+document.getElementById('chart').innerHTML=['#4C8DFF','#FF4D8D','#38BDF8','#FF8A3D','#FF5C50','#A78BFA','#34D399','#FBBF24'].map(c=>`<div class="sw" style="background:${c};color:#111;width:104px">${c}</div>`).join('');
+document.getElementById('sp').innerHTML=[4,8,12,16,20,24,32,40,48].map(n=>`<div style="text-align:center;font:12px var(--ff)"><div style="width:${n}px;height:${n}px;background:var(--md-primary);margin:0 auto 6px;border-radius:2px"></div>${n}</div>`).join('');
+const IC=[['dashboard','Dashboard nav','M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z'],['credit_card','Cards nav','M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z'],['event_note','Dues nav','M17 10H7v2h10v-2zm2-7h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zm-5-5H7v2h7v-2z'],['settings','Settings nav','M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z'],['add','FAB','M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z'],['notifications','Alerts','M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z'],['sms','Bill from SMS','M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z'],['check','Paid','M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'],['arrow_back','Back','M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z'],['chevron_right','Disclosure','M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z'],['edit','Edit card','M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z'],['delete','Delete','M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z'],['archive','Archive','M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z'],['verified_user','Privacy','M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z'],['lock','On-device','M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z'],['sync','Sync','M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z'],['schedule','Time','M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z'],['warning_amber','High usage','M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z'],['content_paste','Paste message','M19 2h-4.18C14.4.84 13.3 0 12 0c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 18H5V4h2v3h10V4h2v16z'],['logout','Sign out','M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z'],['calculate','EMI','M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM7.5 6.5h4V8h-4zM11 17.5H9.5V16H8v-1.5h1.5V13H11v1.5h1.5V16H11zm6 .25h-4v-1.5h4zm0-2.5h-4v-1.5h4zm.07-4.75-1.07 1.06-1.06-1.06-1.06 1.06-1.06-1.06 1.06-1.06-1.06-1.06 1.06-1.06 1.06 1.06 1.06-1.06 1.07 1.06-1.07 1.06z'],['bar_chart','Spend analysis','M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z']];
+document.getElementById('iconGrid').innerHTML=IC.map(([n,u,d])=>`<div class="ico"><svg width="28" height="28" viewBox="0 0 24 24"><path d="${d}"/></svg>Icons.${n}<br><span style="opacity:.6;font-family:Roboto">${u}</span></div>`).join('');
+paint();
+document.getElementById('tg').onclick=e=>{const d=doc.dataset.theme==='dark';doc.dataset.theme=d?'light':'dark';e.target.textContent=d?'Dark':'Light';paint()};
+if(location.search.includes('dark')){doc.dataset.theme='dark';document.getElementById('tg').textContent='Light';paint()}
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Card Nudge · Card coin with bell inside</title>
+<style>
+:root{--bg:#eef0f6;--ink:#191c20;--mute:#5b5f68;--panel:#fff;--line:#dfe1e8}
+body.dark{--bg:#0b0d11;--ink:#e2e2e9;--mute:#9a9ea8;--panel:#15181d;--line:#2a2d33}
+*{box-sizing:border-box}body{margin:0;padding:28px 20px 60px;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,Segoe UI,sans-serif}
+.w{max-width:1100px;margin:0 auto}h1{margin:0;font-size:26px}.s{color:var(--mute);margin:4px 0 18px}
+.ctl{display:flex;gap:22px;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 18px;margin-bottom:20px}
+.ctl label{display:flex;gap:8px;align-items:center;font-size:14px}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:7px 15px;cursor:pointer}
+button.on{background:#1565ff;color:#fff;border-color:#1565ff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.card h2{margin:0;font-size:17px}.card p{margin:0;color:var(--mute);font-size:13.5px}
+.hero{display:flex;justify-content:center}.hero svg{width:190px;height:190px;border-radius:50%;box-shadow:0 8px 18px #0003}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#8883;padding:10px;border-radius:12px}
+.row svg{width:64px;height:64px}.a{border-radius:50%}.b{border-radius:30%}.c{border-radius:16%}.d{border-radius:50% 50% 50% 6%}
+.row svg.m{width:40px;height:40px;border-radius:50%}.row svg.t{width:26px;height:26px;border-radius:50%}
+.home{display:flex;justify-content:space-around;padding:12px;border-radius:14px;background:linear-gradient(135deg,#2b3a67,#6a4c93)}
+.home div{text-align:center;color:#fff;font-size:10px}.home svg{width:52px;height:52px;display:block;margin:0 auto 4px}
+.zone{display:none}body.z .zone{display:inline}
+</style></head><body><div class="w">
+<h1>Card Nudge · Card coin with bell inside</h1>
+<p class="s">The card coin you picked, with the bell pulled inside the rim so nothing sticks out.</p>
+<div class="ctl"><label><input type="checkbox" id="z"> Show safe-zone ring (66%)</label><button id="t">Toggle dark</button></div>
+<div class="grid" id="g"></div></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="cb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b92ff"/><stop offset="1" stop-color="#0b4fe0"/></linearGradient>
+<linearGradient id="ob" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a45"/><stop offset="1" stop-color="#ff4519"/></linearGradient>
+<linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffdf80"/><stop offset="1" stop-color="#e59a10"/></linearGradient>
+<linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9dfd6"/></linearGradient>
+<path id="bellP" d="M50 10c-4 0-7 3-7 7v2C32 22 25 31 25 43v14c0 6-3 10-8 14v4h66v-4c-5-4-8-8-8-14V43c0-12-7-21-18-24v-2c0-4-3-7-7-7Zm-11 74a11 11 0 0 0 22 0Z"/>
+<filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".3"/></filter>
+</defs></svg>
+<script>
+// bell placed in 108 canvas: bell box 100 -> scale k, translate so its centre (50,52) lands at (cx,cy)
+const bell=(cx,cy,k,fill,extra='')=>`<use href="#bellP" fill="${fill}" ${extra} transform="translate(${cx-50*k} ${cy-52*k}) scale(${k})"/>`;
+const chip=(cx,cy,w,h)=>`<g transform="translate(${cx} ${cy})"><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="${h*.22}" fill="url(#gd)"/><g stroke="#8a5a00" stroke-opacity=".55" stroke-width="1" fill="none"><path d="M${-w/2} 0h${w}M${-w/6} ${-h/2}v${h}M${w/6} ${-h/2}v${h}"/><rect x="${-w/6}" y="${-h/5}" width="${w/3}" height="${h*.4}" rx="1.5"/></g></g>`;
+const badge=(x,y,r,ring)=>`<g transform="translate(${x} ${y})"><circle r="${r}" fill="url(#ob)" stroke="${ring}" stroke-width="2.4"/><g fill="#fff4ec" transform="translate(${-r*.62} ${-r*.66}) scale(${r*1.24/100})"><use href="#bellP"/></g></g>`;
+const coin=(extra,bgc)=>`<g filter="url(#sh)"><circle cx="54" cy="54" r="34" fill="url(#cb)"/></g>
+ <circle cx="54" cy="54" r="34" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/>
+ <clipPath id="cc"><circle cx="54" cy="54" r="34"/></clipPath>
+ <g clip-path="url(#cc)"><ellipse cx="42" cy="30" rx="34" ry="14" fill="#fff" opacity=".12"/>${extra}</g>`;
+const V=[
+ {n:'A · Bell inside, lower right',d:'Stripe across the top, chip left, orange bell badge tucked inside the coin where the text lines were. Everything sits within the circle.',
+  bg:'<defs><radialGradient id="ra" cx=".5" cy=".3" r=".95"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9e6ff"/></radialGradient></defs><rect width="108" height="108" fill="url(#ra)"/>',
+  fg:coin('<rect x="0" y="34" width="108" height="10" fill="#0a2f93" opacity=".75"/>')+chip(39,63,14,11)+badge(68,64,12.5,'#fff')},
+ {n:'B · Bell inside, top right',d:'Stripe moved to the bottom so the bell badge sits high on the coin, like a notification on a card face. Chip and dashes below it.',
+  bg:'<defs><radialGradient id="rb" cx=".5" cy=".3" r=".95"><stop offset="0" stop-color="#fffaf1"/><stop offset="1" stop-color="#ffe3c2"/></radialGradient></defs><rect width="108" height="108" fill="url(#rb)"/>',
+  fg:coin('<rect x="0" y="68" width="108" height="9" fill="#0a2f93" opacity=".75"/>')+chip(37,53,14,11)+badge(69,43,13,'#fff')+'<g fill="#fff" opacity=".9"><rect x="31" y="61" width="16" height="2.6" rx="1.3"/><rect x="52" y="61" width="12" height="2.6" rx="1.3"/></g>'},
+ {n:'C · Navy, bigger bell',d:'Navy ground with a glowing rim. Bell badge is larger and centred on the coin\'s right half for the strongest read at small sizes.',
+  bg:'<defs><radialGradient id="rc" cx=".5" cy=".3" r=".95"><stop offset="0" stop-color="#2a56c4"/><stop offset="1" stop-color="#081a52"/></radialGradient></defs><rect width="108" height="108" fill="url(#rc)"/>',
+  fg:coin('<rect x="0" y="33" width="108" height="9" fill="#0a2f93" opacity=".8"/>')+chip(38,62,15,12)+badge(68,63,14.5,'#2b66f0')},
+];
+const mk=v=>`<svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg">${v.bg}${v.fg}<circle class="zone" cx="54" cy="54" r="36" fill="none" stroke="#fff" stroke-width=".8" stroke-dasharray="3 2"/></svg>`;
+const g=document.getElementById('g');
+V.forEach(v=>{const s=mk(v);const c=document.createElement('div');c.className='card';
+ const w=cl=>s.replace('<svg ',`<svg class="${cl}" `);
+ c.innerHTML=`<h2>${v.n}</h2><div class="hero">${s}</div>
+ <div class="row">${['a','b','c','d'].map(w).join('')}</div>
+ <div class="row">${w('a m')}${w('a t')}</div>
+ <div class="home"><div>${w('a')}Card Nudge</div><div>${w('b')}Card Nudge</div></div>
+ <p>${v.d}</p><button>Pick this</button>`;g.appendChild(c)});
+g.onclick=e=>{const b=e.target.closest('button');if(b)b.classList.toggle('on')};
+document.getElementById('z').onchange=e=>document.body.classList.toggle('z',e.target.checked);
+document.getElementById('t').onclick=()=>document.body.classList.toggle('dark');
+</script></body></html>
