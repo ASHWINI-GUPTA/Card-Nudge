@@ -12,6 +12,8 @@ import '../providers/user_provider.dart';
 import '../providers/router_provider.dart';
 import '../providers/bill_detection_provider.dart';
 import 'detected_bills_screen.dart';
+import 'card_card_form_screen.dart';
+import '../widgets/payment_due_entry_bottom_sheet.dart';
 import '../../services/navigation_service.dart';
 import '../../helper/app_localizations_extension.dart';
 
@@ -107,6 +109,47 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     ];
   }
 
+  /// FAB sheet: the two creation actions the Dashboard also offers.
+  void _showQuickAdd(BuildContext context) {
+    final user = ref.read(userProvider);
+    if (user == null) return;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder:
+          (sheetContext) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.add_card_rounded),
+                  title: Text(context.l10n.buttonAddCard),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    NavigationService.navigateTo(
+                      context,
+                      CreditCardFormScreen(user: user),
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.receipt_long_rounded),
+                  title: Text(context.l10n.addPaymentButton),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    NavigationService.showBottomSheet(
+                      context: context,
+                      builder: (_) => const PaymentDueEntryBottomSheet(),
+                    );
+                  },
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
+    );
+  }
+
   void _showDemoDialog(BuildContext context) {
     showDialog(
       context: context,
@@ -146,7 +189,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final user = ref.watch(userProvider);
     final isDemo = user?.id == 'demo-user';
     final selectedIndex = ref.watch(homeTabIndexProvider);
@@ -168,11 +210,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
     final destinations = _getDestinations(context, unpaidCount);
 
-    return Scaffold(
+    // Back from Cards / Dues / Settings goes to the Dashboard first; only from
+    // the Dashboard does it leave the app.
+    return PopScope(
+      canPop: selectedIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) ref.read(homeTabIndexProvider.notifier).state = 0;
+      },
+      child: Scaffold(
       body: IndexedStack(index: selectedIndex, children: _screens),
+      floatingActionButton:
+          selectedIndex == 0 && user != null
+              ? FloatingActionButton(
+                tooltip: context.l10n.buttonAddCard,
+                onPressed: () => _showQuickAdd(context),
+                child: const Icon(Icons.add),
+              )
+              : null,
       bottomNavigationBar: NavigationBar(
-        backgroundColor: theme.colorScheme.surface,
-        elevation: 3,
         selectedIndex: selectedIndex,
         destinations: [
           ...destinations,
@@ -191,6 +246,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           }
         },
       ),
+    ),
     );
   }
 }

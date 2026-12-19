@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:card_nudge/presentation/theme/app_snack_bar.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,7 +21,7 @@ class BenefitsSummaryScreen extends ConsumerWidget {
       ClipboardData(text: '${card.name} Benefits:\n\n$markdownSummary'),
     );
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      AppSnackBar(
         content: Row(
           children: [
             const Icon(
@@ -34,7 +35,6 @@ class BenefitsSummaryScreen extends ConsumerWidget {
         ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        duration: const Duration(seconds: 2),
       ),
     );
   }

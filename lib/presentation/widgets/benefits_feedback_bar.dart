@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:card_nudge/presentation/theme/app_snack_bar.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -30,7 +31,7 @@ class BenefitsFeedbackBar extends StatelessWidget {
     );
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      AppSnackBar(
         content: Row(
           children: [
             const Icon(Icons.check_circle_outline, color: Colors.white, size: 20),
@@ -40,7 +41,6 @@ class BenefitsFeedbackBar extends StatelessWidget {
         ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -164,9 +164,8 @@ class BenefitsFeedbackBar extends StatelessWidget {
                     onLike();
                     ScaffoldMessenger.of(context).hideCurrentSnackBar();
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
+                      AppSnackBar(
                         content: Text(context.l10n.thanksFeedback),
-                        duration: const Duration(seconds: 1),
                         behavior: SnackBarBehavior.floating,
                       ),
                     );
@@ -202,9 +201,8 @@ class BenefitsFeedbackBar extends StatelessWidget {
                     onDislike();
                     ScaffoldMessenger.of(context).hideCurrentSnackBar();
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
+                      AppSnackBar(
                         content: Text(context.l10n.thanksFeedback),
-                        duration: const Duration(seconds: 1),
                         behavior: SnackBarBehavior.floating,
                       ),
                     );

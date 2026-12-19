@@ -1,6 +1,7 @@
 import 'package:card_nudge/data/hive/models/user_model.dart';
 import 'package:card_nudge/helper/app_localizations_extension.dart';
 import 'package:flutter/material.dart';
+import 'package:card_nudge/presentation/theme/app_snack_bar.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -58,7 +59,7 @@ class _BankBottomSheetState extends ConsumerState<BankBottomSheet> {
     if (_nameController.text.isEmpty || _codeController.text.isEmpty) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(context.l10n.validationRequired)));
+      ).showSnackBar(AppSnackBar(content: Text(context.l10n.validationRequired)));
       return;
     }
     final colorHex =

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:card_nudge/presentation/theme/app_snack_bar.dart';
 
 import '../../services/in_app_update_service.dart';
 import 'credit_card_color_dot_indicator.dart';
@@ -66,7 +67,7 @@ class _UpdateBottomSheetState extends State<UpdateBottomSheet> {
     } else {
       setState(() => _isUpdating = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        AppSnackBar(
           content: const Text(
             'Could not start update. Please try again later.',
           ),

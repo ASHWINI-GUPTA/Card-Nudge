@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:card_nudge/presentation/theme/app_snack_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:card_nudge/helper/app_localizations_extension.dart';
 import '../../services/navigation_service.dart';
@@ -71,7 +72,7 @@ class _AuthProgressState extends ConsumerState<AuthProgress> {
           });
           ScaffoldMessenger.of(
             context,
-          ).showSnackBar(SnackBar(content: Text(context.l10n.loadUserError)));
+          ).showSnackBar(AppSnackBar(content: Text(context.l10n.loadUserError)));
           if (mounted) {
             NavigationService.goToRoute(
               context,

@@ -1,22 +1,21 @@
 import 'package:card_nudge/data/hive/models/credit_card_model.dart';
 import 'package:card_nudge/helper/app_localizations_extension.dart';
-import 'package:card_nudge/helper/date_extension.dart';
-import 'package:card_nudge/presentation/screens/spend_analysis_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/navigation_service.dart';
 import '../providers/credit_card_provider.dart';
+import '../theme/app_theme.dart';
 import '../providers/filter_provider.dart';
 import '../providers/payment_provider.dart';
 import '../providers/setting_provider.dart';
 import '../providers/user_provider.dart';
 import '../widgets/credit_card_color_dot_indicator.dart';
-import '../widgets/credit_card_details_list_tile.dart';
+import '../widgets/credit_card_face.dart' show CycleState, cycleStateOf;
+import '../widgets/wallet_carousel.dart';
 import '../widgets/empty_credit_card_list_widget.dart';
 import '../widgets/data_sync_progress_bar.dart';
 import 'card_card_form_screen.dart';
-import 'card_details_screen.dart';
 import 'archived_cards_screen.dart';
 
 class CardsScreen extends ConsumerWidget {
@@ -38,38 +37,17 @@ class CardsScreen extends ConsumerWidget {
     final unpaidPayments = payments.where((p) => !p.isPaid).toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          context.l10n.cardsScreenTitle,
-          style: theme.textTheme.titleLarge?.copyWith(color: Colors.white),
+      floatingActionButton: FloatingActionButton(
+        tooltip: context.l10n.buttonAddCard,
+        onPressed: () => NavigationService.navigateTo(
+          context,
+          CreditCardFormScreen(user: user),
         ),
-        actions: [
-          IconButton(
-            tooltip: context.l10n.archivedCardsTitle,
-            icon: const Icon(Icons.archive_outlined),
-            color: Colors.white,
-            onPressed:
-                () => NavigationService.navigateTo(
-                  context,
-                  const ArchivedCardsScreen(),
-                ),
-          ),
-          IconButton(
-            tooltip: context.l10n.spendAnalysisTitle,
-            icon: const Icon(Icons.analytics_outlined),
-            color: Colors.white,
-            onPressed:
-                () => NavigationService.navigateTo(
-                  context,
-                  const SpendAnalysisScreen(),
-                ),
-          ),
-        ],
-        backgroundColor: theme.primaryColor,
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(2),
-          child: DataSynchronizationProgressBar(),
-        ),
+        child: const Icon(Icons.add),
+      ),
+      appBar: const PreferredSize(
+        preferredSize: Size.fromHeight(2),
+        child: SafeArea(child: DataSynchronizationProgressBar()),
       ),
       body: RefreshIndicator(
         onRefresh: () async {
@@ -168,7 +146,16 @@ class CardsScreen extends ConsumerWidget {
               final isCycleClosed =
                   now.isAfter(mostRecentBilling) && !now.isAfter(card.dueDate);
               final balance = getCardBalance(card);
-              return (hasStatementPayment || isCycleClosed) && balance > 0;
+              if ((hasStatementPayment || isCycleClosed) && balance > 0) {
+                return true;
+              }
+              // Statement is out but nobody has added the bill yet: it is
+              // still a bill waiting for you ("Add bill" on the card).
+              final state = cycleStateOf(
+                statement: getMostRecentBillingDate(card),
+                payments: payments.where((p) => p.cardId == card.id),
+              );
+              return state == CycleState.needsEntry;
             }
 
             // 4. Bill Soon (Cycle closing in next 1 to 5 days)
@@ -248,7 +235,7 @@ class CardsScreen extends ConsumerWidget {
                 label: 'Due Soon',
                 count: activeCards.where(isDueSoon).length,
                 icon: Icons.schedule_rounded,
-                color: const Color(0xFFFF8F00),
+                color: context.status.warning,
                 selectedColor: null,
                 alwaysVisible: false,
               ),
@@ -257,7 +244,7 @@ class CardsScreen extends ConsumerWidget {
                 label: 'Bill Ready',
                 count: activeCards.where(isBillReady).length,
                 icon: Icons.receipt_long_rounded,
-                color: const Color(0xFF00897B),
+                color: context.status.success,
                 selectedColor: null,
                 alwaysVisible: false,
               ),
@@ -266,7 +253,7 @@ class CardsScreen extends ConsumerWidget {
                 label: 'Bill in 5d',
                 count: activeCards.where(isBillSoon).length,
                 icon: Icons.timelapse_rounded,
-                color: const Color(0xFF7E57C2),
+                color: theme.colorScheme.tertiary,
                 selectedColor: null,
                 alwaysVisible: false,
               ),
@@ -275,7 +262,7 @@ class CardsScreen extends ConsumerWidget {
                 label: 'Fresh Cycle',
                 count: activeCards.where(isFreshCycle).length,
                 icon: Icons.auto_awesome_rounded,
-                color: const Color(0xFF43A047),
+                color: context.status.success,
                 selectedColor: null,
                 alwaysVisible: false,
               ),
@@ -302,7 +289,7 @@ class CardsScreen extends ConsumerWidget {
                 label: 'Favorites',
                 count: activeCards.where(isFavorite).length,
                 icon: Icons.star_rounded,
-                color: const Color(0xFFFFB300),
+                color: context.status.warning,
                 selectedColor: null,
                 alwaysVisible: false,
               ),
@@ -371,6 +358,16 @@ class CardsScreen extends ConsumerWidget {
 
             return Column(
               children: [
+                _WalletHeader(
+                  title: 'Wallet',
+                  onArchive: () => NavigationService.navigateTo(
+                    context,
+                    const ArchivedCardsScreen(),
+                  ),
+                  listMode: ref.watch(walletListModeProvider),
+                  onListMode: (v) =>
+                      ref.read(walletListModeProvider.notifier).state = v,
+                ),
                 // Filter Chips Bar with Smart Visibility
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -472,30 +469,13 @@ class CardsScreen extends ConsumerWidget {
                               ),
                             ),
                           )
-                          : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                            physics: const BouncingScrollPhysics(),
-                            itemCount: filteredCards.length,
-                            separatorBuilder:
-                                (_, __) => const SizedBox(height: 0),
-                            itemBuilder: (context, index) {
-                              final card = filteredCards[index];
-                              return GestureDetector(
-                                onTap:
-                                    () => NavigationService.navigateTo(
-                                      context,
-                                      CardDetailsScreen(card: card),
-                                    ),
-                                child: Semantics(
-                                  label:
-                                      '${context.l10n.cardsScreenTitle}: ${card.name}',
-                                  child: CreditCardDetailsListTile(
-                                    key: ValueKey(card.id),
-                                    cardId: card.id,
-                                  ),
-                                ),
-                              );
-                            },
+                          : WalletCarousel(
+                            key: ValueKey(activeFilter),
+                            cards: filteredCards,
+                            unpaid: unpaidPayments,
+                            payments: payments,
+                            balanceOf: getCardBalance,
+                            statementDateOf: getMostRecentBillingDate,
                           ),
                 ),
               ],
@@ -525,17 +505,68 @@ class CardsScreen extends ConsumerWidget {
               ),
         ),
       ),
-      floatingActionButton: Semantics(
-        label: context.l10n.buttonAddCard,
-        child: FloatingActionButton(
-          onPressed:
-              () => NavigationService.navigateTo(
-                context,
-                CreditCardFormScreen(user: user),
+    );
+  }
+}
+
+class _WalletHeader extends StatelessWidget {
+  const _WalletHeader({
+    required this.title,
+    required this.onArchive,
+    required this.listMode,
+    required this.onListMode,
+  });
+  final String title;
+  final VoidCallback onArchive;
+  final bool listMode;
+  final ValueChanged<bool> onListMode;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    // Cards / List are views of the wallet; Archive is the third stop of the
+    // same control and opens its own screen.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Row(
+        children: [
+          Expanded(child: Text(title, style: t.headlineMedium)),
+          SegmentedButton<int>(
+            showSelectedIcon: false,
+            style: const ButtonStyle(
+              visualDensity: VisualDensity.compact,
+              padding: WidgetStatePropertyAll(
+                EdgeInsets.symmetric(horizontal: 4),
               ),
-          tooltip: context.l10n.buttonAddCard,
-          child: const Icon(Icons.add),
-        ),
+            ),
+            segments: [
+              const ButtonSegment(
+                value: 0,
+                icon: Icon(Icons.credit_card_rounded, size: 20),
+                tooltip: 'Cards',
+              ),
+              const ButtonSegment(
+                value: 1,
+                icon: Icon(Icons.view_agenda_outlined, size: 20),
+                tooltip: 'List',
+              ),
+              ButtonSegment(
+                value: 2,
+                icon: const Icon(Icons.archive_outlined, size: 20),
+                tooltip: context.l10n.archivedCardsTitle,
+              ),
+            ],
+            selected: {listMode ? 1 : 0},
+            onSelectionChanged: (s) {
+              final v = s.first;
+              if (v == 2) {
+                onArchive();
+              } else {
+                onListMode(v == 1);
+              }
+            },
+          ),
+        ],
       ),
     );
   }

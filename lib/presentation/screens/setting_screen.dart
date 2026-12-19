@@ -1,6 +1,7 @@
 import 'package:card_nudge/helper/app_localizations_extension.dart';
 import 'package:card_nudge/providers/credit_card_summary_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:card_nudge/presentation/theme/app_snack_bar.dart';
 import '../../services/sync_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -17,6 +18,7 @@ import '../providers/supabase_provider.dart';
 import '../providers/sync_provider.dart';
 import '../providers/user_provider.dart';
 import '../widgets/data_sync_progress_bar.dart';
+import '../widgets/status_pill.dart';
 import '../widgets/app_version_information_tile.dart';
 import 'emi_calculator_screen.dart';
 import '../widgets/bill_detection/bill_detection_settings_section.dart';
@@ -31,150 +33,29 @@ class SettingsScreen extends ConsumerWidget {
     final syncStatus = ref.watch(syncStatusProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          context.l10n.settingsScreenTitle,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: theme.colorScheme.surface,
-        foregroundColor: theme.colorScheme.onSurface,
-        elevation: 0,
-        scrolledUnderElevation: 1,
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(2),
-          child: DataSynchronizationProgressBar(),
-        ),
+      appBar: const PreferredSize(
+        preferredSize: Size.fromHeight(2),
+        child: SafeArea(child: DataSynchronizationProgressBar()),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 0, 16),
+              child: Text(
+                context.l10n.settingsScreenTitle,
+                style: theme.textTheme.headlineMedium,
+              ),
+            ),
             // 1. Account Profile Hero Card
             _buildAccountCard(context, ref),
 
-            // 2. Preferences (Theme, Currency, Language)
-            _buildSectionHeader(
-              context,
-              'Preferences',
-              icon: Icons.tune_rounded,
-            ),
+            const SizedBox(height: 12),
             _buildGroupCard(
               context: context,
               children: [
-                _buildThemeSelector(context, ref, settings),
-                _buildDivider(theme),
-                _buildCurrencyTile(context, ref, settings),
-                _buildDivider(theme),
-                _buildLanguageTile(context, ref, settings),
-              ],
-            ),
-
-            // 3. Credit Health & Alerts
-            _buildSectionHeader(
-              context,
-              'Credit Health & Alerts',
-              icon: Icons.shield_outlined,
-            ),
-            _buildGroupCard(
-              context: context,
-              children: [
-                _buildUtilizationThresholdCard(context, ref, settings),
-                _buildDivider(theme),
-                _buildPaymentRemindersTile(context, ref, settings),
-                _buildDivider(theme),
-                _buildReminderTimeTile(context, ref, settings),
-              ],
-            ),
-
-            // 4. Financial Tools
-            _buildSectionHeader(
-              context,
-              'Tools & Calculators',
-              icon: Icons.calculate_outlined,
-            ),
-            _buildGroupCard(
-              context: context,
-              children: [
-                ListTile(
-                  leading: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primaryContainer.withValues(
-                        alpha: 0.5,
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      Icons.calculate_outlined,
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                  title: const Text(
-                    'EMI & No-Cost EMI Calculator',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: const Text(
-                    'Calculate EMIs, true costs, & foreclosure',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    NavigationService.navigateTo(
-                      context,
-                      const EmiCalculatorScreen(),
-                    );
-                  },
-                ),
-              ],
-            ),
-
-            // Bill detection (bank SMS & bank-app notifications)
-            _buildSectionHeader(
-              context,
-              'Bill Detection',
-              icon: Icons.mark_email_read_outlined,
-            ),
-            _buildGroupCard(
-              context: context,
-              children: const [BillDetectionSettingsTiles()],
-            ),
-
-            // 5. Data & Synchronization
-            _buildSectionHeader(
-              context,
-              'Data & Backup',
-              icon: Icons.cloud_outlined,
-            ),
-            _buildGroupCard(
-              context: context,
-              children: [
-                SwitchListTile(
-                  secondary: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primaryContainer.withValues(
-                        alpha: 0.5,
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      Icons.cloud_sync_outlined,
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                  title: Text(
-                    context.l10n.syncPreference,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(context.l10n.syncPreferenceSubtitle),
-                  value: settings.syncSettings,
-                  onChanged: (value) {
-                    ref
-                        .read(settingsProvider.notifier)
-                        .updateSyncPreference(value);
-                  },
-                ),
-                _buildDivider(theme),
                 ListTile(
                   leading: Container(
                     padding: const EdgeInsets.all(8),
@@ -219,7 +100,7 @@ class SettingsScreen extends ConsumerWidget {
                               };
                               if (message != null) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(message)),
+                                  AppSnackBar(content: Text(message)),
                                 );
                               }
                             },
@@ -236,68 +117,134 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
 
-            // 6. Danger Zone
+            // 3. Credit Health & Alerts
             _buildSectionHeader(
               context,
-              'Danger Zone',
-              icon: Icons.warning_amber_rounded,
-              color: theme.colorScheme.error,
+              'Reminders',
+              icon: Icons.shield_outlined,
             ),
-            Card(
-              elevation: 0,
-              color: theme.colorScheme.errorContainer.withValues(alpha: 0.12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(
-                  color: theme.colorScheme.error.withValues(alpha: 0.35),
-                ),
-              ),
-              child: ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.errorContainer.withValues(
-                      alpha: 0.5,
+            _buildGroupCard(
+              context: context,
+              children: [
+                _buildUtilizationThresholdCard(context, ref, settings),
+                _buildDivider(theme),
+                _buildPaymentRemindersTile(context, ref, settings),
+                _buildDivider(theme),
+                _buildReminderTimeTile(context, ref, settings),
+              ],
+            ),
+
+            // Bill detection (bank SMS & bank-app notifications)
+            _buildSectionHeader(
+              context,
+              'Bill detection',
+              icon: Icons.mark_email_read_outlined,
+            ),
+            _buildGroupCard(
+              context: context,
+              children: const [BillDetectionSettingsTiles()],
+            ),
+
+            // 4. Financial Tools
+            _buildSectionHeader(
+              context,
+              'Tools',
+              icon: Icons.calculate_outlined,
+            ),
+            _buildGroupCard(
+              context: context,
+              children: [
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primaryContainer.withValues(
+                        alpha: 0.5,
+                      ),
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    Icons.cleaning_services_outlined,
-                    color: theme.colorScheme.error,
-                  ),
-                ),
-                title: Text(
-                  context.l10n.clearData,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.error,
-                  ),
-                ),
-                subtitle: Text(
-                  'Erase on-device cache and reset app data',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: theme.colorScheme.error.withValues(alpha: 0.8),
-                  ),
-                ),
-                trailing: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: theme.colorScheme.error,
-                    side: BorderSide(
-                      color: theme.colorScheme.error.withValues(alpha: 0.5),
+                    child: Icon(
+                      Icons.calculate_outlined,
+                      color: theme.colorScheme.primary,
                     ),
                   ),
-                  onPressed: () => _showClearDataDialog(context, ref),
-                  child: Text(context.l10n.clearButton),
+                  title: const Text(
+                    'EMI & No-Cost EMI Calculator',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'Calculate EMIs, true costs, & foreclosure',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    NavigationService.navigateTo(
+                      context,
+                      const EmiCalculatorScreen(),
+                    );
+                  },
                 ),
-                onTap: () => _showClearDataDialog(context, ref),
-              ),
+              ],
+            ),
+
+            // 2. Preferences (Theme, Currency, Language)
+            _buildSectionHeader(
+              context,
+              'Preferences',
+              icon: Icons.tune_rounded,
+            ),
+            _buildGroupCard(
+              context: context,
+              children: [
+                _buildThemeSelector(context, ref, settings),
+                _buildDivider(theme),
+                _buildCurrencyTile(context, ref, settings),
+                _buildDivider(theme),
+                _buildLanguageTile(context, ref, settings),
+              ],
+            ),
+
+            // 5. Data & Synchronization
+            _buildSectionHeader(
+              context,
+              'Data',
+              icon: Icons.cloud_outlined,
+            ),
+            _buildGroupCard(
+              context: context,
+              children: [
+                SwitchListTile(
+                  secondary: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primaryContainer.withValues(
+                        alpha: 0.5,
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.cloud_sync_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  title: Text(
+                    context.l10n.syncPreference,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(context.l10n.syncPreferenceSubtitle),
+                  value: settings.syncSettings,
+                  onChanged: (value) {
+                    ref
+                        .read(settingsProvider.notifier)
+                        .updateSyncPreference(value);
+                  },
+                ),
+              ],
             ),
 
             // 7. About & Community
             _buildSectionHeader(
               context,
-              'About & Support',
+              'About',
               icon: Icons.info_outline,
             ),
             _buildGroupCard(
@@ -438,6 +385,79 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            // 6. Danger Zone
+            _buildSectionHeader(
+              context,
+              'Danger zone',
+              icon: Icons.warning_amber_rounded,
+              color: theme.colorScheme.error,
+            ),
+            Card(
+              elevation: 0,
+              color: theme.colorScheme.errorContainer.withValues(alpha: 0.12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.errorContainer.withValues(
+                      alpha: 0.5,
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    Icons.cleaning_services_outlined,
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+                title: Text(
+                  context.l10n.clearData,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+                subtitle: Text(
+                  'Erase on-device cache and reset app data',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: theme.colorScheme.error.withValues(alpha: 0.8),
+                  ),
+                ),
+                trailing: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: theme.colorScheme.error,
+                    side: BorderSide(
+                      color: theme.colorScheme.error.withValues(alpha: 0.5),
+                    ),
+                  ),
+                  onPressed: () => _showClearDataDialog(context, ref),
+                  child: Text(context.l10n.clearButton),
+                ),
+                onTap: () => _showClearDataDialog(context, ref),
+              ),
+            ),
+
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: theme.colorScheme.error,
+                  minimumSize: const Size.fromHeight(52),
+                ),
+                icon: const Icon(Icons.logout),
+                label: Text(context.l10n.logout),
+                onPressed: () async {
+                  await ref.read(supabaseServiceProvider).signOut();
+                  if (context.mounted) {
+                    NavigationService.goToRoute(context, '/auth');
+                  }
+                },
+              ),
+            ),
             const SizedBox(height: 24),
           ],
         ),
@@ -449,11 +469,10 @@ class SettingsScreen extends ConsumerWidget {
   Widget _buildAccountCard(BuildContext context, WidgetRef ref) {
     final user = ref.watch(userProvider);
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final isDemo = user?.id == 'demo-user';
     final name =
-        user != null
-            ? '${user.firstName} ${user.lastName}'.trim()
-            : 'User';
+        user != null ? '${user.firstName} ${user.lastName}'.trim() : 'User';
     final email = user?.email ?? '';
 
     String initials = '?';
@@ -464,121 +483,123 @@ class SettingsScreen extends ConsumerWidget {
       initials = parts[0][0].toUpperCase();
     }
 
-    return Card(
-      elevation: 0,
-      color: theme.colorScheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
+    final cards = (ref.watch(creditCardProvider).valueOrNull ?? [])
+        .where((c) => !c.isArchived)
+        .toList();
+    final paid = (ref.watch(paymentProvider).valueOrNull ?? [])
+        .where((p) => p.isPaid && p.paymentDate != null)
+        .toList()
+      ..sort((a, b) => b.paymentDate!.compareTo(a.paymentDate!));
+    bool onTime(p) => !p.paymentDate!.isAfter(
+          DateTime(p.dueDate.year, p.dueDate.month, p.dueDate.day, 23, 59, 59),
+        );
+    final onTimePct = paid.isEmpty
+        ? '—'
+        : '${(paid.where(onTime).length * 100 / paid.length).round()}%';
+    var streak = 0;
+    for (final p in paid) {
+      if (!onTime(p)) break;
+      streak++;
+    }
+
+    Widget stat(String label, String value) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+            decoration: BoxDecoration(
+              color: scheme.surface.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: theme.textTheme.labelSmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 2),
+                Text(value, style: theme.textTheme.titleMedium),
+              ],
+            ),
+          ),
+        );
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: const Alignment(0.6, 1),
+          colors: [
+            Color.alphaBlend(
+              scheme.primary.withValues(alpha: 0.26),
+              scheme.surfaceContainer,
+            ),
+            scheme.surfaceContainer,
+          ],
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 28,
-              backgroundColor: theme.colorScheme.primaryContainer,
-              backgroundImage:
-                  user?.avatarLink != null
-                      ? NetworkImage(user!.avatarLink!)
-                      : null,
-              child:
-                  user?.avatarLink == null
-                      ? Text(
+      child: Column(
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 28,
+                backgroundColor: scheme.primaryContainer,
+                backgroundImage: user?.avatarLink != null
+                    ? NetworkImage(user!.avatarLink!)
+                    : null,
+                child: user?.avatarLink == null
+                    ? Text(
                         initials,
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.onPrimaryContainer,
+                          color: scheme.onPrimaryContainer,
                         ),
                       )
-                      : null,
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    name,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (email.isNotEmpty)
+                    : null,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      email,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                      name,
+                      style: theme.textTheme.titleMedium,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color:
-                          isDemo
-                              ? Colors.cyan.withValues(alpha: 0.15)
-                              : Colors.green.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: isDemo ? Colors.cyan : Colors.green,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          isDemo ? 'Demo Mode' : 'Cloud Connected',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color:
-                                isDemo
-                                    ? Colors.cyan[800]
-                                    : Colors.green[800],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Semantics(
-              label: context.l10n.logout,
-              child: IconButton(
-                tooltip: context.l10n.logout,
-                icon: Icon(
-                  Icons.logout,
-                  color: theme.colorScheme.error,
+                    if (email.isNotEmpty)
+                      Text(
+                        email,
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: scheme.onSurfaceVariant),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                  ],
                 ),
-                onPressed: () async {
-                  await ref.read(supabaseServiceProvider).signOut();
-                  if (context.mounted) {
-                    NavigationService.goToRoute(context, '/auth');
-                  }
-                },
               ),
-            ),
-          ],
-        ),
+              StatusPill(
+                isDemo ? 'Demo' : 'Synced',
+                kind: isDemo ? PillKind.neutral : PillKind.ok,
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              stat('Cards', '${cards.length}'),
+              const SizedBox(width: 8),
+              stat('On-time', onTimePct),
+              const SizedBox(width: 8),
+              stat('Streak', '$streak'),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -1158,24 +1179,13 @@ class SettingsScreen extends ConsumerWidget {
     Color? color,
   }) {
     final theme = Theme.of(context);
-    final effectiveColor = color ?? theme.colorScheme.primary;
     return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 8, top: 16),
-      child: Row(
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 16, color: effectiveColor),
-            const SizedBox(width: 6),
-          ],
-          Text(
-            title.toUpperCase(),
-            style: theme.textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.1,
-              color: effectiveColor,
-            ),
-          ),
-        ],
+      padding: const EdgeInsets.only(left: 4, bottom: 8, top: 22),
+      child: Text(
+        title,
+        style: theme.textTheme.labelLarge?.copyWith(
+          color: color ?? theme.colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }
@@ -1187,12 +1197,9 @@ class SettingsScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     return Card(
       elevation: 0,
-      color: theme.colorScheme.surfaceContainerLow,
+      color: theme.colorScheme.surfaceContainer,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-        ),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
@@ -1234,7 +1241,7 @@ class SettingsScreen extends ConsumerWidget {
 
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(context.l10n.clearDataSuccess)),
+                    AppSnackBar(content: Text(context.l10n.clearDataSuccess)),
                   );
                 },
                 child: Text(

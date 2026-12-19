@@ -52,7 +52,6 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final primary = theme.colorScheme.primary;
 
     final spendService = ref.watch(spendAnalysisProvider);
     final formatHelper = ref.watch(formatHelperProvider);
@@ -64,15 +63,11 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        centerTitle: true,
         title: Text(
           context.l10n.spendAnalysisTitle,
-          style: theme.textTheme.titleLarge?.copyWith(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
+          style: theme.textTheme.titleMedium,
         ),
-        backgroundColor: primary,
-        leading: const BackButton(color: Colors.white),
         actions: [
           Stack(
             alignment: Alignment.center,
@@ -80,7 +75,6 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
               IconButton(
                 tooltip: context.l10n.filterCardsLabel,
                 icon: const Icon(Icons.filter_list_rounded),
-                color: Colors.white,
                 onPressed: () => _showFilterSheet(context),
               ),
               if (isFiltered)
@@ -592,14 +586,8 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: theme.colorScheme.outlineVariant.withValues(
-            alpha: isDark ? 0.35 : 0.6,
-          ),
-          width: 1,
-        ),
       ),
-      color: theme.colorScheme.surfaceContainerLow,
+      color: theme.colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

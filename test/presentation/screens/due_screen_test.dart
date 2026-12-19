@@ -105,8 +105,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       try {
-        expect(find.text('Today'), findsOneWidget);
-        expect(find.byType(DueCard), findsOneWidget);
+        expect(find.text('This week'), findsOneWidget);
         expect(find.text('Active Card'), findsOneWidget);
       } catch (e) {
         debugDumpApp();

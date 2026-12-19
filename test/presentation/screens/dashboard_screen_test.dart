@@ -1,3 +1,4 @@
+import 'dart:ui' show Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:card_nudge/presentation/screens/dashboard_screen.dart';
 import 'package:card_nudge/presentation/providers/user_provider.dart';
@@ -56,11 +57,7 @@ void main() {
       
       // Should find the username in the greeting
       expect(find.textContaining('John', findRichText: true), findsOneWidget);
-      expect(find.text('Quick Insights'), findsOneWidget);
-      expect(find.text('Total Credit Limit'), findsOneWidget);
-      
-      // Total Credit Limit should be zero
-      expect(find.text('₹0.00'), findsOneWidget);
+      expect(find.text('Track your first card'), findsOneWidget);
     });
 
     testWidgets('renders metrics accurately based on cards and payments', (WidgetTester tester) async {
@@ -100,27 +97,26 @@ void main() {
         ],
       ));
 
+      // Tall surface so the whole list is built (lists are lazy).
+      tester.view.physicalSize = const Size(800, 4000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
       await tester.pump();
 
-      // Should show metrics
-      expect(find.text('Total Credit Limit'), findsOneWidget);
-      expect(find.text('₹1,00,000.00'), findsOneWidget); // Formatted correctly in INR
-
-      expect(find.text('Total Due'), findsOneWidget);
-      expect(find.text('₹25,000.00'), findsAtLeastNWidgets(1));
-
+      // Hero + health bento
+      expect(find.text('You owe this cycle'), findsOneWidget);
+      expect(find.textContaining('25,000'), findsWidgets);
+      expect(find.text('Your wallet'), findsOneWidget);
       expect(find.text('Utilization'), findsOneWidget);
       expect(find.text('25%'), findsOneWidget);
+      expect(find.text('Available credit'), findsOneWidget);
+      expect(find.text('Due this week'), findsOneWidget);
 
-      // Next Due Hero Card
-      expect(find.text('NEXT DUE'), findsOneWidget);
-      expect(find.text('Log Payment'), findsOneWidget);
-
-      // Quick Actions
-      expect(find.text('Add Card'), findsOneWidget);
-      expect(find.text('Create Payment Due'), findsOneWidget);
-      expect(find.text('EMI Calculator'), findsOneWidget);
-      expect(find.text('Spend Analysis'), findsOneWidget);
+      // Tools
+      expect(find.text('EMI calculator'), findsOneWidget);
+      expect(find.text('Spend Analysis'), findsAtLeastNWidgets(1));
+      expect(find.text('Bill inbox'), findsOneWidget);
     });
 
     testWidgets('renders all caught up celebration when cards exist but all dues are paid', (WidgetTester tester) async {
@@ -151,7 +147,6 @@ void main() {
       await tester.pump();
 
       expect(find.text('All caught up! 🎉'), findsOneWidget);
-      expect(find.text('No Dues'), findsOneWidget);
     });
   });
 }

@@ -23,10 +23,12 @@ void main() {
       // Stub the async operations
       when(() => mockUserNotifier.enableDemoMode()).thenAnswer((_) async {});
       when(() => mockSupabaseService.signInWithGoogle()).thenAnswer((_) async {});
-      when(() => mockSupabaseService.signInWithGitHub()).thenAnswer((_) async {});
     });
 
     testWidgets('renders login buttons and demo mode', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(createTestApp(
         const AuthScreen(),
         overrides: [
@@ -38,13 +40,16 @@ void main() {
 
       await tester.pump(const Duration(seconds: 1));
 
-      expect(find.text('Welcome to Card Nudge 🔔'), findsOneWidget);
+      expect(find.text('Card Nudge'), findsOneWidget);
       expect(find.text('Continue with Google'), findsOneWidget);
-      expect(find.text('Continue with GitHub'), findsOneWidget);
-      expect(find.text('Demo Mode'), findsOneWidget);
+      expect(find.text('Continue with GitHub'), findsNothing);
+      expect(find.text('Explore the demo first'), findsOneWidget);
     });
 
     testWidgets('tapping Google sign in calls SupabaseService', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(createTestApp(
         const AuthScreen(),
         overrides: [
@@ -64,6 +69,9 @@ void main() {
     });
 
     testWidgets('tapping Demo Mode calls enableDemoMode on userProvider', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(createTestApp(
         const AuthScreen(),
         overrides: [
@@ -75,7 +83,7 @@ void main() {
 
       await tester.pump(const Duration(seconds: 1));
 
-      final demoBtn = find.text('Demo Mode');
+      final demoBtn = find.text('Explore the demo first');
       await tester.tap(demoBtn);
       await tester.pump();
 

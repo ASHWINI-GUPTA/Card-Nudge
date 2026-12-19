@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:card_nudge/helper/app_localizations_extension.dart';
+import 'package:card_nudge/presentation/theme/app_snack_bar.dart';
+import 'package:card_nudge/presentation/theme/app_theme.dart';
 import 'package:card_nudge/services/navigation_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,10 +10,13 @@ import 'package:flutter_svg/svg.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../providers/supabase_provider.dart';
 import '../providers/user_provider.dart';
 import '../widgets/credit_card_color_dot_indicator.dart';
 
+/// Welcome / sign-in. A due ring is the hero: the app's whole promise in one
+/// picture. Spec: docs/redesign (screen 01).
 class AuthScreen extends ConsumerWidget {
   const AuthScreen({super.key});
 
@@ -29,7 +36,9 @@ class AuthScreen extends ConsumerWidget {
         },
         error: (error, stack) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.authError(error.toString()))),
+            AppSnackBar(
+              content: Text(context.l10n.authError(error.toString())),
+            ),
           );
         },
         loading: () {
@@ -38,296 +47,383 @@ class AuthScreen extends ConsumerWidget {
       );
     });
 
+    final c = context.colors;
+    final t = context.text;
+
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: Center(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Animated App Logo
-                TweenAnimationBuilder<double>(
-                  tween: Tween<double>(begin: 0.8, end: 1.0),
-                  duration: const Duration(milliseconds: 800),
-                  curve: Curves.elasticOut,
-                  builder:
-                      (context, scale, child) =>
-                          Transform.scale(scale: scale, child: child),
-                  child: Image.asset(
-                    'assets/icons/card_nudge.png',
-                    width: 128,
-                    height: 128,
-                    semanticLabel: 'Card Nudge Logo',
-                  ),
-                ),
-                const SizedBox(height: 18),
-                AnimatedOpacity(
-                  opacity: 1.0,
-                  duration: const Duration(milliseconds: 800),
-                  child: Column(
-                    children: [
-                      Text(
-                        context.l10n.welcomeTitle,
-                        style: Theme.of(
-                          context,
-                        ).textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.blueGrey[900],
-                        ),
-                        textAlign: TextAlign.center,
-                        semanticsLabel: context.l10n.welcomeTitle,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        context.l10n.welcomeSubtitle,
-                        style: Theme.of(
-                          context,
-                        ).textTheme.titleMedium?.copyWith(
-                          color: Colors.blueGrey[600],
-                          fontWeight: FontWeight.w500,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-                const CreditCardColorDotIndicator(animate: false),
-                const SizedBox(height: 30),
-
-                // Google Sign-In Button
-                _buildExternalOAuthButton(
-                  context: context,
-                  ref: ref,
-                  onPressed: () async {
-                    try {
-                      await supabaseProvider.signInWithGoogle();
-                    } catch (e) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(context.l10n.googleSignInFailed(e.toString()))),
-                      );
-                    }
-                  },
-                  icon: SvgPicture.asset(
-                    'assets/icons/google_icon.svg',
-                    width: 24,
-                    height: 24,
-                    semanticsLabel: 'Google Icon',
-                  ),
-                  text: 'Continue with Google',
-                ),
-                const SizedBox(height: 20),
-
-                // GitHub Sign-In Button
-                _buildExternalOAuthButton(
-                  context: context,
-                  ref: ref,
-                  onPressed: () async {
-                    try {
-                      await supabaseProvider.signInWithGitHub();
-                    } catch (e) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(context.l10n.githubSignInFailed(e.toString()))),
-                      );
-                    }
-                  },
-                  icon: SvgPicture.asset(
-                    'assets/icons/github_icon.svg',
-                    width: 24,
-                    height: 24,
-                    semanticsLabel: 'GitHub Icon',
-                  ),
-                  text: 'Continue with GitHub',
-                ),
-                const SizedBox(height: 20),
-
-                // Try Demo Mode Button
-                TextButton(
-                  onPressed: () async {
-                    await ref.read(userProvider.notifier).enableDemoMode();
-                    if (context.mounted) {
-                      NavigationService.goToRoute(context, '/sync');
-                    }
-                  },
-                  style: TextButton.styleFrom(
-                    foregroundColor: Colors.blueGrey[600],
-                    minimumSize: const Size(double.infinity, 50),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.science_outlined,
-                        color: Colors.lightBlue,
-                        size: 16,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        context.l10n.demoMode,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Info Section
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Divider(
-                      height: 32,
-                      thickness: 1,
-                      color: Colors.black12,
-                    ),
-                    FutureBuilder<PackageInfo>(
-                      future: PackageInfo.fromPlatform(),
-                      builder: (context, snapshot) {
-                        if (snapshot.hasData) {
-                          return Text(
-                            '${context.l10n.appVersion}: ${snapshot.data!.version}',
-                            style: TextStyle(
-                              color: Colors.grey[700],
-                              fontSize: 14,
-                            ),
-                          );
-                        } else if (snapshot.hasError) {
-                          return Text(
-                            '${context.l10n.versionError}: ${snapshot.error}',
-                            style: TextStyle(
-                              color: Colors.red[700],
-                              fontSize: 14,
-                            ),
-                          );
-                        }
-                        return Text(
-                          context.l10n.loadingVersion,
-                          style: TextStyle(color: Colors.grey, fontSize: 14),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const SizedBox(width: 8),
-                        Text(
-                          'Made with ',
-                          style: TextStyle(
-                            color: Color(0xFFFF9933),
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        ),
-                        Stack(
-                          alignment: Alignment.center,
-                          children: const [
-                            Icon(
-                              Icons.favorite,
-                              color: Colors.black26,
-                              size: 24,
-                            ),
-                            Icon(Icons.favorite, color: Colors.white, size: 20),
-                          ],
-                        ),
-                        Text(
-                          ' in Bharat',
-                          style: TextStyle(
-                            color: Color(0xFF138808),
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    GestureDetector(
-                      onTap: () async {
-                        final url = Uri.parse(
-                          'https://github.com/ASHWINI-GUPTA/Card-Nudge',
-                        );
-                        if (await canLaunchUrl(url)) {
-                          await launchUrl(
-                            url,
-                            mode: LaunchMode.externalApplication,
-                          );
-                        } else {
-                          await launchUrl(
-                            url,
-                            mode: LaunchMode.inAppBrowserView,
-                          );
-                        }
-                      },
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: const Alignment(0, -0.35),
+            radius: 0.95,
+            colors: [c.primary.withValues(alpha: 0.16), c.surface],
+          ),
+        ),
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              return SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: box.maxHeight),
+                  child: IntrinsicHeight(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          SvgPicture.asset(
-                            'assets/icons/github_icon.svg',
-                            width: 20,
-                            height: 20,
-                            semanticsLabel: 'GitHub Icon',
+                          Row(
+                            children: [
+                              Image.asset(
+                                'assets/icons/card_nudge.png',
+                                width: 52,
+                                height: 52,
+                                semanticLabel: 'Card Nudge logo',
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                'Card Nudge',
+                                style: t.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'Open Source',
-                            style: TextStyle(
-                              color: Colors.black87,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
+                          Expanded(
+                            child: Align(
+                              alignment: const Alignment(0, 0.6),
+                              child: SizedBox(
+                                width: double.infinity,
+                                height: 270,
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    const Center(child: _DueRing()),
+                                    Positioned(
+                                      left: 0,
+                                      top: 22,
+                                      child: _OutlinedChip(
+                                        icon: Icons.check_rounded,
+                                        label: 'Paid on time',
+                                        color: context.status.success,
+                                      ),
+                                    ),
+                                    Positioned(
+                                      right: 0,
+                                      bottom: 18,
+                                      child: _OutlinedChip(
+                                        icon: Icons.sms_outlined,
+                                        label: 'Bill detected',
+                                        color: c.primary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
+                          const SizedBox(height: 28),
+                          Text(
+                            "Know what's due.\nBefore it's late.",
+                            style: t.displaySmall?.copyWith(
+                              color: c.onSurface,
+                              height: 1.12,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'Every card and bill in one calm place.',
+                            style: t.bodyLarge?.copyWith(
+                              color: c.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          _OAuthButton(
+                            onPressed: () async {
+                              try {
+                                await supabaseProvider.signInWithGoogle();
+                              } catch (e) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  AppSnackBar(
+                                    content: Text(
+                                      context.l10n.googleSignInFailed(
+                                        e.toString(),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                            icon: SvgPicture.asset(
+                              'assets/icons/google_icon.svg',
+                              width: 22,
+                              height: 22,
+                              semanticsLabel: 'Google',
+                            ),
+                            text: 'Continue with Google',
+                          ),
+                          const SizedBox(height: 4),
+                          Center(
+                            child: TextButton(
+                              onPressed: () async {
+                                await ref
+                                    .read(userProvider.notifier)
+                                    .enableDemoMode();
+                                if (context.mounted) {
+                                  NavigationService.goToRoute(context, '/sync');
+                                }
+                              },
+                              child: const Text('Explore the demo first'),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Center(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.lock_outline,
+                                  size: 14,
+                                  color: c.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    'Bank messages stay on your phone',
+                                    style: t.bodySmall?.copyWith(
+                                      color: c.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          const _Footer(),
                         ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ],
-            ),
+              );
+            },
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildExternalOAuthButton({
-    required BuildContext context,
-    required WidgetRef ref,
-    required VoidCallback onPressed,
-    required Widget icon,
-    required String text,
-  }) {
-    return ElevatedButton(
-      onPressed: onPressed,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black87,
-        minimumSize: const Size(double.infinity, 50),
-        elevation: 2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: Colors.black12),
-        ),
+class _OutlinedChip extends StatelessWidget {
+  const _OutlinedChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+      decoration: BoxDecoration(
+        color: context.colors.surfaceContainer.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: context.colors.outlineVariant),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          icon,
-          const SizedBox(width: 12),
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 6),
           Text(
-            text,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-            semanticsLabel: text,
+            label,
+            style: context.text.labelMedium?.copyWith(
+              fontWeight: FontWeight.w500,
+              color: context.colors.onSurface,
+            ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The hero: a ring that sweeps to "78% of the cycle gone", amount in the
+/// middle, urgency pill below it.
+class _DueRing extends StatelessWidget {
+  const _DueRing();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final t = context.text;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 0.78),
+      duration: const Duration(milliseconds: 1400),
+      curve: AppMotion.emphasizedDecelerate,
+      builder: (context, v, _) {
+        return SizedBox(
+          width: 236,
+          height: 236,
+          child: CustomPaint(
+            painter: _RingPainter(
+              progress: v,
+              track: c.surfaceContainerHighest,
+              color: c.primary,
+            ),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Next due',
+                    style: t.labelLarge?.copyWith(color: c.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 4),
+                  Text('₹48,320', style: t.displayMedium),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: context.status.warningContainer,
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                    ),
+                    child: Text(
+                      'in 3 days',
+                      style: t.labelLarge?.copyWith(
+                        color: context.status.onWarningContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter({
+    required this.progress,
+    required this.track,
+    required this.color,
+  });
+  final double progress;
+  final Color track, color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 18.0;
+    final rect = Rect.fromLTWH(
+      stroke / 2,
+      stroke / 2,
+      size.width - stroke,
+      size.height - stroke,
+    );
+    final base =
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke
+          ..color = track;
+    canvas.drawArc(rect, 0, math.pi * 2, false, base);
+    final arc =
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke
+          ..strokeCap = StrokeCap.round
+          ..color = color;
+    canvas.drawArc(rect, -math.pi / 2, math.pi * 2 * progress, false, arc);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) =>
+      old.progress != progress || old.color != color || old.track != track;
+}
+
+class _OAuthButton extends StatelessWidget {
+  const _OAuthButton({
+    required this.onPressed,
+    required this.icon,
+    required this.text,
+  });
+  final VoidCallback onPressed;
+  final Widget icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(double.infinity, 56),
+        shape: const StadiumBorder(),
+        foregroundColor: context.colors.onSurface,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          icon,
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              text,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.labelLarge?.copyWith(fontSize: 16),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Footer extends StatelessWidget {
+  const _Footer();
+
+  @override
+  Widget build(BuildContext context) {
+    final style = context.text.bodySmall?.copyWith(
+      color: context.colors.onSurfaceVariant,
+    );
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        FutureBuilder<PackageInfo>(
+          future: PackageInfo.fromPlatform(),
+          builder:
+              (context, snap) => Text(
+                snap.hasData ? 'v${snap.data!.version}' : '',
+                style: style,
+              ),
+        ),
+        Text('  ·  ', style: style),
+        InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () async {
+            final url = Uri.parse(
+              'https://github.com/ASHWINI-GUPTA/Card-Nudge',
+            );
+            if (await canLaunchUrl(url)) {
+              await launchUrl(url, mode: LaunchMode.externalApplication);
+            } else {
+              await launchUrl(url, mode: LaunchMode.inAppBrowserView);
+            }
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            child: Text('Open source', style: style),
+          ),
+        ),
+      ],
     );
   }
 }

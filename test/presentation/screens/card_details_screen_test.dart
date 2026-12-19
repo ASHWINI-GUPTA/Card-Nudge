@@ -1,3 +1,4 @@
+import 'dart:ui' show Size;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -45,6 +46,9 @@ void main() {
     });
 
     testWidgets('renders loading state', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 3200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(createTestApp(
         CardDetailsScreen(card: card),
         overrides: [
@@ -61,6 +65,9 @@ void main() {
     });
 
     testWidgets('renders empty upcoming and history', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 3200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(createTestApp(
         CardDetailsScreen(card: card),
         overrides: [
@@ -80,6 +87,9 @@ void main() {
     });
 
     testWidgets('renders upcoming and history payments', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 3200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       final payments = [
         PaymentModel(
           id: 'pay_1',
@@ -120,10 +130,14 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.byType(PaymentSummaryDisplayCard), findsNWidgets(2));
+      expect(find.text('On time'), findsOneWidget);
+      expect(find.text('Log Payment'), findsOneWidget);
     });
 
     testWidgets('archive card via menu', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 3200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       when(() => mockCreditCardNotifier.markArchive(any())).thenAnswer((_) async => {});
       
       await tester.pumpWidget(createTestApp(
@@ -150,6 +164,9 @@ void main() {
     });
 
     testWidgets('auto updates billing and due dates when card updates in creditCardProvider', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 3200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       final initialCard = CreditCardModel(
         id: 'card_1',
         userId: 'user_1',
@@ -185,8 +202,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       // Initial dates should be visible
-      expect(find.text('Oct 10, 2026'), findsWidgets);
-      expect(find.text('Oct 30, 2026'), findsWidgets);
+      expect(find.text('10 Oct → 30 Oct'), findsOneWidget);
 
       // Simulate creditCardProvider updating with updatedCard
       notifier.state = AsyncValue.data([updatedCard]);
@@ -195,8 +211,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       // New advanced billing and due dates should be visible immediately
-      expect(find.text('Nov 10, 2026'), findsWidgets);
-      expect(find.text('Nov 30, 2026'), findsWidgets);
+      expect(find.text('10 Nov → 30 Nov'), findsOneWidget);
     });
   });
 }

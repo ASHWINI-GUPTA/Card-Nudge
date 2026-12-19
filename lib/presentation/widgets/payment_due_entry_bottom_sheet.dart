@@ -1,6 +1,7 @@
 import 'package:card_nudge/data/hive/models/credit_card_model.dart';
 import 'package:card_nudge/helper/app_localizations_extension.dart';
 import 'package:flutter/material.dart';
+import 'package:card_nudge/presentation/theme/app_snack_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../data/hive/models/payment_model.dart';
@@ -95,7 +96,7 @@ class _PaymentDueEntryBottomSheet
 
       if (!mounted) return null;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        AppSnackBar(
           content: Text(
             widget.payment == null
                 ? context.l10n.paymentAddedSuccess
@@ -107,7 +108,7 @@ class _PaymentDueEntryBottomSheet
     } catch (e) {
       if (!mounted) return null;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${context.l10n.paymentAddError}: $e')),
+        AppSnackBar(content: Text('${context.l10n.paymentAddError}: $e')),
       );
       return null;
     } finally {
@@ -128,7 +129,7 @@ class _PaymentDueEntryBottomSheet
         if (mounted) {
           ScaffoldMessenger.of(
             context,
-          ).showSnackBar(SnackBar(content: Text(context.l10n.dueAlreadyExist)));
+          ).showSnackBar(AppSnackBar(content: Text(context.l10n.dueAlreadyExist)));
         }
         NavigationService.pop(context);
         return;
@@ -157,14 +158,14 @@ class _PaymentDueEntryBottomSheet
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.noDuePaymentAddedSuccess)),
+        AppSnackBar(content: Text(context.l10n.noDuePaymentAddedSuccess)),
       );
 
       NavigationService.pop(context);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          AppSnackBar(
             content: Text(context.l10n.updateDueDateError(e.toString())),
           ),
         );
@@ -297,7 +298,7 @@ class _PaymentDueEntryBottomSheet
                   ListTile(
                     onTap: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(context.l10n.editDueDateOnCard)),
+                        AppSnackBar(content: Text(context.l10n.editDueDateOnCard)),
                       );
                     },
                     key: const ValueKey('payment_date_picker'),

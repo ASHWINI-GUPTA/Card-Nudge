@@ -8,7 +8,7 @@ import 'package:card_nudge/data/hive/models/credit_card_model.dart';
 import 'package:card_nudge/data/enums/card_type.dart';
 import 'package:card_nudge/presentation/widgets/credit_card_color_dot_indicator.dart';
 import 'package:card_nudge/presentation/widgets/empty_credit_card_list_widget.dart';
-import 'package:card_nudge/presentation/widgets/credit_card_details_list_tile.dart';
+import 'package:card_nudge/presentation/widgets/credit_card_face.dart';
 import 'package:card_nudge/presentation/providers/bank_provider.dart';
 import 'package:card_nudge/presentation/providers/payment_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -96,7 +96,7 @@ void main() {
 
       await tester.pump();
 
-      expect(find.byType(CreditCardDetailsListTile), findsOneWidget);
+      expect(find.byType(CreditCardFace), findsOneWidget);
       expect(find.text('All (1)'), findsOneWidget);
     });
 
@@ -151,11 +151,12 @@ void main() {
       expect(find.textContaining('Overdue'), findsNothing);
 
       // Tap on Favorites chip to filter
+      await tester.ensureVisible(find.text('Favorites (1)'));
       await tester.tap(find.text('Favorites (1)'));
       await tester.pump();
 
       // Only 1 card tile shown when filtered to Favorites
-      expect(find.byType(CreditCardDetailsListTile), findsOneWidget);
+      expect(find.byType(CreditCardFace), findsOneWidget);
     });
   });
 }

@@ -1,13 +1,17 @@
+import 'package:card_nudge/data/hive/models/bank_model.dart';
+import 'package:card_nudge/data/hive/models/credit_card_model.dart';
+import 'package:card_nudge/data/hive/models/payment_model.dart';
+import 'package:card_nudge/data/hive/models/user_model.dart';
 import 'package:card_nudge/helper/app_localizations_extension.dart';
 import 'package:card_nudge/helper/date_extension.dart';
 import 'package:flutter/material.dart';
+import '../widgets/wallet_carousel.dart' show walletListModeProvider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:intl/intl.dart';
 
-import '../../data/hive/models/credit_card_model.dart';
-import '../../data/hive/models/payment_model.dart';
-import '../../data/hive/models/user_model.dart';
+import '../../services/navigation_service.dart';
 import '../providers/bank_provider.dart';
+import '../providers/bill_detection_provider.dart';
 import '../providers/credit_card_provider.dart';
 import '../providers/filter_provider.dart';
 import '../providers/format_provider.dart';
@@ -15,991 +19,1163 @@ import '../providers/payment_provider.dart';
 import '../providers/router_provider.dart';
 import '../providers/setting_provider.dart';
 import '../providers/user_provider.dart';
-import '../widgets/credit_card_color_dot_indicator.dart';
-import '../widgets/dashboard_compact_metric_tile.dart';
-import '../widgets/dashboard_notification_alert_card.dart';
-import '../widgets/dashboard_month_widget.dart';
-import '../widgets/monthly_spend_chart_widget.dart';
-import '../widgets/data_sync_progress_bar.dart';
-import '../widgets/payment_due_entry_bottom_sheet.dart';
-import '../widgets/payment_history_bottom_sheet.dart';
+import '../theme/app_theme.dart';
 import '../widgets/app_graphic_widget.dart';
-
-import '../../services/navigation_service.dart';
+import '../widgets/credit_card_color_dot_indicator.dart';
+import '../widgets/credit_card_face.dart';
+import '../widgets/dashboard_month_widget.dart';
+import '../widgets/data_sync_progress_bar.dart';
+import '../widgets/monthly_spend_chart_widget.dart';
+import '../widgets/payment_history_bottom_sheet.dart';
+import '../widgets/status_pill.dart';
 import 'card_card_form_screen.dart';
+import 'detected_bills_screen.dart';
 import 'emi_calculator_screen.dart';
 import 'spend_analysis_screen.dart';
 
+/// Dashboard: "what do I owe, and what should I do next?"
+/// Order (docs/redesign, screen 02): hero total, wallet fan, nudges,
+/// 3-week ribbon, health, spend, month overview, tools.
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final cardsAsync = ref.watch(creditCardProvider);
     final paymentsAsync = ref.watch(paymentProvider);
     final user = ref.watch(userProvider);
-    final hour = DateTime.now().hour;
-    String greeting;
-    String emoji;
-    if (hour >= 5 && hour < 12) {
-      greeting = context.l10n.morningGreeting;
-      emoji = '🌅';
-    } else if (hour >= 12 && hour < 17) {
-      greeting = context.l10n.afternoonGreeting;
-      emoji = '🌞';
-    } else if (hour >= 17 && hour < 21) {
-      greeting = context.l10n.eveningGreeting;
-      emoji = '🌇';
-    } else {
-      greeting = context.l10n.nightGreeting;
-      emoji = '🌙';
-    }
-    final username = user?.firstName ?? '';
+
+    final body = cardsAsync.when(
+      data: (cards) {
+        final active = cards.where((c) => !c.isArchived).toList();
+        return paymentsAsync.when(
+          data: (payments) =>
+              _Dashboard(cards: active, payments: payments, user: user),
+          loading: () => const Center(child: CreditCardColorDotIndicator()),
+          error: (e, _) =>
+              Center(child: Text('${context.l10n.paymentLoadError}: $e')),
+        );
+      },
+      loading: () => const Center(child: CreditCardColorDotIndicator()),
+      error: (e, _) =>
+          Center(child: Text('${context.l10n.cardsScreenErrorTitle}: $e')),
+    );
 
     return Scaffold(
-      appBar: AppBar(
-        leadingWidth: 52,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 14),
-          child: user?.avatarLink != null
-              ? CircleAvatar(
-                  radius: 17,
-                  backgroundImage: NetworkImage(user!.avatarLink!),
-                  backgroundColor: theme.colorScheme.primaryContainer,
-                )
-              : CircleAvatar(
-                  radius: 17,
-                  backgroundColor: theme.colorScheme.primaryContainer,
-                  child: Text(
-                    (username.isNotEmpty ? username[0] : 'U').toUpperCase(),
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.onPrimaryContainer,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-        ),
-        title: RichText(
-          text: TextSpan(
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: theme.colorScheme.onSurface,
-              fontWeight: FontWeight.w500,
-            ),
-            children: [
-              TextSpan(text: '$greeting $emoji '),
-              if (username.isNotEmpty)
-                TextSpan(
-                  text: username,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                ),
-              const TextSpan(text: '!'),
-            ],
-          ),
-        ),
-        backgroundColor: theme.colorScheme.surface,
-        elevation: 0,
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(2),
-          child: DataSynchronizationProgressBar(),
-        ),
-      ),
-      body: cardsAsync.when(
-        data: (cards) {
-          final activeCards = cards.where((card) => !card.isArchived).toList();
-
-          return paymentsAsync.when(
-            data: (payments) => _buildDashboard(
-              context,
-              ref,
-              activeCards,
-              payments,
-              user,
-            ),
-            loading: () => const Center(child: CreditCardColorDotIndicator()),
-            error: (error, stack) => Center(
-              child: Text(
-                '${context.l10n.paymentLoadError}: $error',
-                style: theme.textTheme.bodyLarge,
-                textAlign: TextAlign.center,
-              ),
-            ),
-          );
-        },
-        loading: () => const Center(child: CreditCardColorDotIndicator()),
-        error: (error, stack) => Center(
-          child: Text(
-            '${context.l10n.cardsScreenErrorTitle}: $error',
-            style: theme.textTheme.bodyLarge,
-            textAlign: TextAlign.center,
-          ),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            const DataSynchronizationProgressBar(),
+            Expanded(child: body),
+          ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildDashboard(
-    BuildContext context,
-    WidgetRef ref,
-    List<CreditCardModel> cards,
-    List<PaymentModel> payments,
-    UserModel? user,
-  ) {
-    final theme = Theme.of(context);
-    final now = DateTime.now();
-    final activeCardIds = cards.map((c) => c.id).toSet();
+class _Dashboard extends ConsumerWidget {
+  const _Dashboard({
+    required this.cards,
+    required this.payments,
+    required this.user,
+  });
 
-    final nonPaidPayments = payments
-        .where((p) => !p.isPaid && activeCardIds.contains(p.cardId))
-        .toList();
+  final List<CreditCardModel> cards;
+  final List<PaymentModel> payments;
+  final UserModel? user;
 
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fmt = ref.watch(formatHelperProvider);
     final setting = ref.watch(settingsProvider);
-    final utilizationThreshold =
-        (setting.utilizationAlertThreshold ?? 30) / 100;
+    final banks = ref.watch(bankProvider).valueOrNull ?? <BankModel>[];
+    BankModel? bankOf(CreditCardModel c) =>
+        banks.where((b) => b.id == c.bankId).firstOrNull;
 
-    // Calculate metrics
-    final totalCreditLimit = cards.fold<double>(
-      0,
-      (sum, card) => sum + (card.creditLimit),
-    );
-    final totalDue = nonPaidPayments.fold<double>(
-      0,
-      (sum, payment) => sum + payment.dueAmount,
-    );
-    final double utilization =
-        totalCreditLimit == 0 ? 0.0 : totalDue / totalCreditLimit;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final ids = cards.map((c) => c.id).toSet();
+    final unpaid =
+        payments.where((p) => !p.isPaid && ids.contains(p.cardId)).toList()
+          ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
 
-    // Calculate overutilized cards
-    final cardUtilization = <String, double>{};
-    for (var card in cards) {
-      final cardPayments =
-          nonPaidPayments.where((p) => p.cardId == card.id).toList();
-      final cardDue = cardPayments.fold<double>(
-        0,
-        (sum, p) => sum + p.dueAmount,
-      );
-      final cardLimit = card.creditLimit;
-      final cardBalance = cardDue > 0
-          ? cardDue
-          : (card.currentUtilization > 0 ? card.currentUtilization : 0.0);
-      cardUtilization[card.id] = cardLimit > 0 ? cardBalance / cardLimit : 0.0;
-    }
-    final overUtilizedCards =
-        cardUtilization.values.where((u) => u > utilizationThreshold).length;
+    int daysUntil(PaymentModel p) => DateTime(
+          p.dueDate.year,
+          p.dueDate.month,
+          p.dueDate.day,
+        ).differenceInDaysCeil(today);
 
-    // Calculate due-soon payments (within 7 days)
-    final dueSoonCount =
-        nonPaidPayments.where((p) => p.isdueDateInNext7Days).length;
+    // ---- metrics (same calculations as before) ----
+    final threshold = (setting.utilizationAlertThreshold ?? 30) / 100;
+    final totalLimit = cards.fold<double>(0, (s, c) => s + c.creditLimit);
+    final totalDue = unpaid.fold<double>(0, (s, p) => s + p.dueAmount);
+    final utilization = totalLimit == 0 ? 0.0 : totalDue / totalLimit;
 
-    // Generate alerts with navigation tap callbacks
-    final alerts = <Map<String, dynamic>>[];
-    if (overUtilizedCards > 0) {
-      alerts.add({
-        'text': context.l10n.overUtilizedCards(
-          overUtilizedCards,
-          (setting.utilizationAlertThreshold ?? 30).toStringAsFixed(0),
-        ),
-        'icon': Icons.warning_amber_rounded,
-        'color': theme.colorScheme.error,
-        'onTap': () {
-          ref.read(activeCardFilterProvider.notifier).state =
-              CardFilterType.overutilized;
-          ref.read(homeTabIndexProvider.notifier).state = 1;
-        },
-      });
+    double balanceOf(CreditCardModel c) {
+      final due = unpaid
+          .where((p) => p.cardId == c.id)
+          .fold<double>(0, (s, p) => s + p.dueAmount);
+      return due > 0 ? due : (c.currentUtilization > 0 ? c.currentUtilization : 0.0);
     }
 
-    if (dueSoonCount > 0) {
-      alerts.add({
-        'text': context.l10n.dueSoonCards(dueSoonCount),
-        'icon': Icons.calendar_today_rounded,
-        'color': const Color(0xFFFF8F00),
-        'onTap': () => ref.read(homeTabIndexProvider.notifier).state = 2,
-      });
-    }
+    final overUtilized = cards
+        .where((c) => c.creditLimit > 0 && balanceOf(c) / c.creditLimit > threshold)
+        .length;
+    final overdue = unpaid.where((p) => daysUntil(p) < 0).toList();
+    final dueSoon = unpaid.where((p) => p.isdueDateInNext7Days).toList();
+    final billsToReview = ref.watch(billsToReviewCountProvider);
 
-    // Monthly spend data for SpendChartWidget
     final monthlySpends = <Map<String, dynamic>>[];
-    final months = List.generate(
-      4,
-      (i) => DateTime(now.year, now.month - i, 1),
-    );
-    for (var month in months) {
-      final monthPayments = payments
-          .where(
-            (p) =>
-                p.dueDate.year == month.year && p.dueDate.month == month.month,
-          )
-          .toList();
-      final amount = monthPayments.fold<double>(
-        0,
-        (sum, p) => sum + p.statementAmount,
-      );
-      monthlySpends.add({
-        'date': month,
-        'amount': amount,
-      });
+    for (final month in List.generate(4, (i) => DateTime(now.year, now.month - i, 1))) {
+      final amount = payments
+          .where((p) => p.dueDate.year == month.year && p.dueDate.month == month.month)
+          .fold<double>(0, (s, p) => s + p.statementAmount);
+      monthlySpends.add({'date': month, 'amount': amount});
     }
-
     monthlySpends.sort(
       (a, b) => (a['date'] as DateTime).compareTo(b['date'] as DateTime),
     );
 
+    void openTab(int index, [CardFilterType? filter, bool carousel = false]) {
+      if (filter != null) {
+        ref.read(activeCardFilterProvider.notifier).state = filter;
+      }
+      // "Your wallet" opens the card carousel (it shows the next payment and
+      // the Log payment / Add bill actions); the tab itself defaults to List.
+      if (carousel) ref.read(walletListModeProvider.notifier).state = false;
+      ref.read(homeTabIndexProvider.notifier).state = index;
+    }
+
+    void openPayment(PaymentModel p) {
+      final card = cards.where((c) => c.id == p.cardId).firstOrNull;
+      if (card == null) return;
+      NavigationService.showBottomSheet(
+        context: context,
+        builder: (_) => PaymentHistoryBottomSheet(
+          payment: p,
+          card: card,
+          isAutoDebit: card.isAutoDebitEnabled,
+        ),
+      );
+    }
+
+    // Cards ordered by their most urgent unpaid payment.
+    final order = <CreditCardModel>[];
+    for (final p in unpaid) {
+      final c = cards.where((x) => x.id == p.cardId).firstOrNull;
+      if (c != null && !order.any((x) => x.id == c.id)) order.add(c);
+    }
+    // Cards with nothing due follow, so the wallet always shows your cards.
+    final dueOrder = order.length;
+    for (final c in cards) {
+      if (!order.any((x) => x.id == c.id)) order.add(c);
+    }
+
+    // ---- nudges ----
+    final nudges = <Widget>[];
+    if (overdue.isNotEmpty) {
+      final p = overdue.first;
+      final card = cards.where((c) => c.id == p.cardId).firstOrNull;
+      nudges.add(
+        _NudgeCard(
+          kind: _NudgeKind.error,
+          icon: Icons.warning_amber_rounded,
+          kicker: 'Overdue ${-daysUntil(p)} days',
+          title:
+              '${card?.name ?? ''} — ${fmt.formatCurrency(p.dueAmount, decimalDigits: 0)} is waiting',
+          action: context.l10n.logPaymentButton,
+          onTap: () => openPayment(p),
+        ),
+      );
+    }
+    if (billsToReview > 0) {
+      nudges.add(
+        _NudgeCard(
+          kind: _NudgeKind.tertiary,
+          icon: Icons.sms_outlined,
+          kicker: 'Found in SMS',
+          title: billsToReview == 1
+              ? '1 bill is waiting for review'
+              : '$billsToReview bills are waiting for review',
+          action: 'Review',
+          onTap: () => NavigationService.navigateTo(
+            context,
+            const DetectedBillsScreen(),
+          ),
+        ),
+      );
+    }
+    if (dueSoon.isNotEmpty && overdue.isEmpty) {
+      nudges.add(
+        _NudgeCard(
+          kind: _NudgeKind.warning,
+          icon: Icons.calendar_today_rounded,
+          kicker: 'Due soon',
+          title: context.l10n.dueSoonCards(dueSoon.length),
+          action: 'See dues',
+          onTap: () => openTab(2),
+        ),
+      );
+    }
+    if (overUtilized > 0) {
+      nudges.add(
+        _NudgeCard(
+          kind: _NudgeKind.warning,
+          icon: Icons.verified_user_outlined,
+          kicker: 'High usage',
+          title: context.l10n.overUtilizedCards(
+            overUtilized,
+            (setting.utilizationAlertThreshold ?? 30).toStringAsFixed(0),
+          ),
+          action: 'See cards',
+          onTap: () => openTab(1, CardFilterType.overutilized),
+        ),
+      );
+    }
+
+    final shares = <({Color color, double value, String label})>[];
+    for (final c in order.take(dueOrder)) {
+      final v = unpaid
+          .where((p) => p.cardId == c.id)
+          .fold<double>(0, (s, p) => s + p.dueAmount);
+      if (v > 0) {
+        shares.add((
+          color: bankColorOf(bankOf(c)),
+          value: v,
+          label: bankOf(c)?.name.split(' ').first ?? c.name,
+        ));
+      }
+    }
+
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
       children: [
-        // 1. Next Due Hero Card / Celebration state
-        _buildHeroSection(context, ref, cards, nonPaidPayments, user),
+        _Header(user: user, alerts: billsToReview),
         const SizedBox(height: 20),
-
-        // 2. Quick Actions Row
-        _buildQuickActions(context, ref, user),
-        const SizedBox(height: 22),
-
-        // 3. Alerts (if any)
-        if (alerts.isNotEmpty) ..._buildAlert(context, alerts),
-
-        // 4. Quick Insights (Compact 2x2 Grid)
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              context.l10n.quickInsights,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: theme.colorScheme.onSurface,
-              ),
+        if (cards.isEmpty)
+          _FirstCardPrompt(user: user)
+        else if (unpaid.isEmpty)
+          const _AllClear()
+        else ...[
+          _OweHero(
+            total: fmt.formatCurrency(totalDue, decimalDigits: 0),
+            overdue: overdue.length,
+            soon: dueSoon.length,
+            cards: cards.length,
+            limit: fmt.formatCurrency(
+              cards.fold<double>(0, (a, c) => a + c.creditLimit),
+              decimalDigits: 0,
             ),
-            InkWell(
-              onTap: () {
-                ref.read(activeCardFilterProvider.notifier).state =
-                    CardFilterType.all;
-                ref.read(homeTabIndexProvider.notifier).state = 1;
-              },
-              borderRadius: BorderRadius.circular(8),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                child: Text(
-                  '${cards.length} Card${cards.length == 1 ? '' : 's'}',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
+            shares: shares,
+          ),
+          _SectionTitle(
+            'Your wallet',
+            action: 'Open',
+            onAction: () => openTab(1, CardFilterType.all, true),
+          ),
+          _WalletFan(
+            cards: order.take(3).toList(),
+            bankOf: bankOf,
+            labelOf: (c) {
+              final p = unpaid.where((x) => x.cardId == c.id).firstOrNull;
+              if (p == null) return (null, DueUrgency.none);
+              final d = daysUntil(p);
+              return d < 0
+                  ? ('Overdue ${-d}d', DueUrgency.overdue)
+                  : d == 0
+                      ? (context.l10n.dueToday, DueUrgency.soon)
+                      : ('$d days', d <= 7 ? DueUrgency.soon : DueUrgency.ok);
+            },
+            billingOf: (c) {
+              final p = unpaid
+                  .where((x) => x.cardId == c.id)
+                  .fold<PaymentModel?>(
+                    null,
+                    (a, x) => a == null || x.dueDate.isBefore(a.dueDate) ? x : a,
+                  );
+              final start = c.billingDate;
+              final end = p?.dueDate ?? c.dueDate;
+              final span = end.difference(start).inHours;
+              final late = p != null && daysUntil(p) < 0;
+              return CardBilling(
+                statement: DateFormat('d MMM').format(start),
+                due: DateFormat('d MMM').format(end),
+                amount: p == null
+                    ? null
+                    : fmt.formatCurrency(p.dueAmount, decimalDigits: 0),
+                state: cycleStateOf(
+                  statement: start,
+                  payments: payments.where((x) => x.cardId == c.id),
                 ),
+                cycle: late || span <= 0
+                    ? (late ? 1.0 : 0.0)
+                    : (DateTime.now().difference(start).inHours / span)
+                        .clamp(0.0, 1.0),
+              );
+            },
+            onTap: () => openTab(1, CardFilterType.all, true),
+          ),
+          if (nudges.isNotEmpty) ...[
+            _SectionTitle('Needs a nudge', trailing: '${nudges.length} things'),
+            SizedBox(
+              height: 168,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: nudges.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (_, i) => nudges[i],
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 12),
-        _buildCompactMetricGrid(
-          context,
-          ref,
-          totalCreditLimit,
-          totalDue,
-          utilization,
-          overUtilizedCards,
-        ),
-        const SizedBox(height: 24),
-
-        // 5. Spend Chart
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              context.l10n.spendOverview,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: theme.colorScheme.onSurface,
-              ),
+          const _SectionTitle('Next 3 weeks'),
+          _DateRibbon(
+            unpaid: unpaid,
+            cards: cards,
+            bankOf: bankOf,
+            today: today,
+            onTap: openPayment,
+          ),
+        ],
+        if (cards.isNotEmpty) ...[
+          const _SectionTitle('Health check'),
+          _HealthBento(
+            utilization: utilization,
+            totalLimit: totalLimit,
+            totalDue: totalDue,
+            threshold: threshold,
+            overUtilized: overUtilized,
+            dueThisWeek: dueSoon.fold<double>(0, (s, p) => s + p.dueAmount),
+            fmt: fmt,
+            onTap: () => openTab(
+              1,
+              overUtilized > 0 ? CardFilterType.overutilized : CardFilterType.all,
             ),
-          ],
-        ),
-        const SizedBox(height: 12),
+          ),
+        ],
+        _SectionTitle(context.l10n.spendOverview),
         MonthlySpendingChartWidget(data: monthlySpends),
-        const SizedBox(height: 24),
-
-        // 6. Monthly Overview
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              context.l10n.monthlyOverview,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: theme.colorScheme.onSurface,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
+        _SectionTitle(context.l10n.monthlyOverview),
         DashboardMonthWidget(data: payments),
-        const SizedBox(height: 24),
+        const _SectionTitle('Tools'),
+        const _Tools(),
       ],
     );
   }
+}
 
-  /// 1. Hero Card: displays the soonest upcoming payment or a celebration state
-  Widget _buildHeroSection(
-    BuildContext context,
-    WidgetRef ref,
-    List<CreditCardModel> cards,
-    List<PaymentModel> unpaidPayments,
-    UserModel? user,
-  ) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+// ---------------------------------------------------------------------------
 
-    // Case A: No cards added yet
-    if (cards.isEmpty) {
-      return Card(
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(
-            color: theme.colorScheme.primary.withValues(alpha: 0.3),
-            width: 1,
-          ),
+class _Header extends StatelessWidget {
+  const _Header({required this.user, required this.alerts});
+  final UserModel? user;
+  final int alerts;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final hour = DateTime.now().hour;
+    final greeting = hour >= 5 && hour < 12
+        ? context.l10n.morningGreeting
+        : hour >= 12 && hour < 17
+            ? context.l10n.afternoonGreeting
+            : hour >= 17 && hour < 21
+                ? context.l10n.eveningGreeting
+                : context.l10n.nightGreeting;
+    final name = user?.firstName ?? '';
+    return Row(
+      children: [
+        CircleAvatar(
+          radius: 20,
+          backgroundColor: c.primaryContainer,
+          backgroundImage:
+              user?.avatarLink != null ? NetworkImage(user!.avatarLink!) : null,
+          child: user?.avatarLink == null
+              ? Text(
+                  (name.isNotEmpty ? name[0] : 'U').toUpperCase(),
+                  style: context.text.titleMedium?.copyWith(
+                    color: c.onPrimaryContainer,
+                  ),
+                )
+              : null,
         ),
-        color: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Row(
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const AppGraphicWidget(
-                type: CardNudgeGraphicType.emptyCards,
-                width: 76,
-                height: 76,
-                borderRadius: 16,
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Track Your First Card',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Never miss a due date again',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                      ),
-                      onPressed: () {
-                        if (user != null) {
-                          NavigationService.navigateTo(
-                            context,
-                            CreditCardFormScreen(user: user),
-                          );
-                        }
-                      },
-                      icon: const Icon(Icons.add, size: 16),
-                      label: Text(context.l10n.buttonAddCard),
-                    ),
-                  ],
+              Text(
+                DateFormat('EEE, d MMM').format(DateTime.now()),
+                style: context.text.bodySmall?.copyWith(
+                  color: c.onSurfaceVariant,
                 ),
+              ),
+              Text(
+                name.isEmpty ? greeting : '$greeting, $name',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.text.titleMedium,
               ),
             ],
           ),
         ),
-      );
-    }
-
-    // Case B: All dues paid! Celebration state
-    if (unpaidPayments.isEmpty) {
-      return Card(
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(
-            color: const Color(0xFF43A047).withValues(alpha: 0.35),
-            width: 1,
+        IconButton(
+          tooltip: 'Bills found in messages',
+          onPressed: () => NavigationService.navigateTo(
+            context,
+            const DetectedBillsScreen(),
+          ),
+          icon: Badge(
+            isLabelVisible: alerts > 0,
+            label: Text('$alerts'),
+            child: const Icon(Icons.notifications_outlined),
           ),
         ),
-        color: const Color(0xFF43A047).withValues(alpha: isDark ? 0.15 : 0.08),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              const AppGraphicWidget(
-                type: CardNudgeGraphicType.duesPaidCelebration,
-                width: 72,
-                height: 72,
-                borderRadius: 16,
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'All caught up! 🎉',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: isDark
-                            ? const Color(0xFF81C784)
-                            : const Color(0xFF2E7D32),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'No pending payment dues across all your cards.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    // Case C: Unpaid dues exist — Show the Next Due Hero Card
-    final sortedUnpaid = List<PaymentModel>.from(unpaidPayments)
-      ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
-    final nextDuePayment = sortedUnpaid.first;
-    final nextDueCard = cards
-        .where((c) => c.id == nextDuePayment.cardId)
-        .firstOrNull;
-    final banks = ref.watch(bankProvider).valueOrNull ?? [];
-    final nextDueBank = nextDueCard != null
-        ? banks.where((b) => b.id == nextDueCard.bankId).firstOrNull
-        : null;
-
-    final formatHelper = ref.watch(formatHelperProvider);
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final dueDay = DateTime(
-      nextDuePayment.dueDate.year,
-      nextDuePayment.dueDate.month,
-      nextDuePayment.dueDate.day,
+      ],
     );
-    final daysDiff = dueDay.differenceInDaysCeil(today);
+  }
+}
 
-    String statusBadge;
-    Color badgeBg;
-    Color badgeFg;
-    if (daysDiff < 0) {
-      statusBadge = context.l10n.overdueByDays(-daysDiff);
-      badgeBg = theme.colorScheme.errorContainer;
-      badgeFg = theme.colorScheme.onErrorContainer;
-    } else if (daysDiff == 0) {
-      statusBadge = context.l10n.dueToday;
-      badgeBg = const Color(0xFFFFE082);
-      badgeFg = const Color(0xFF5D4037);
-    } else if (daysDiff == 1) {
-      statusBadge = context.l10n.dueTomorrow;
-      badgeBg = const Color(0xFFFFECB3);
-      badgeFg = const Color(0xFF5D4037);
-    } else {
-      statusBadge = context.l10n.dueInDays(daysDiff);
-      badgeBg = theme.colorScheme.primaryContainer;
-      badgeFg = theme.colorScheme.onPrimaryContainer;
-    }
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, {this.action, this.onAction, this.trailing});
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+  final String? trailing;
 
-    final bankHex = nextDueBank?.colorHex?.replaceFirst('#', '') ?? '1A237E';
-    final bankColor = Color(int.tryParse('FF$bankHex', radix: 16) ?? 0xFF1A237E);
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 24, bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(child: Text(title, style: context.text.titleLarge)),
+          if (action != null)
+            InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: onAction,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                child: Text(
+                  '$action ›',
+                  style: context.text.labelLarge?.copyWith(
+                    color: context.colors.primary,
+                  ),
+                ),
+              ),
+            ),
+          if (trailing != null)
+            Text(
+              trailing!,
+              style: context.text.bodySmall?.copyWith(
+                color: context.colors.onSurfaceVariant,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
 
-    return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      clipBehavior: Clip.antiAlias,
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [bankColor, const Color(0xFF1E1E1E)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(20),
+class _OweHero extends StatelessWidget {
+  const _OweHero({
+    required this.total,
+    required this.overdue,
+    required this.soon,
+    required this.cards,
+    required this.limit,
+    required this.shares,
+  });
+  final String limit;
+  final String total;
+  final int overdue, soon, cards;
+  final List<({Color color, double value, String label})> shares;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'You owe this cycle',
+          style: context.text.labelLarge?.copyWith(color: c.onSurfaceVariant),
         ),
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        const SizedBox(height: 2),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(total, style: context.text.displayMedium),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            // Top row: Header label + Status badge
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
+            if (overdue > 0) StatusPill('$overdue overdue', kind: PillKind.overdue),
+            if (soon > 0) StatusPill('$soon due this week', kind: PillKind.soon),
+            StatusPill(
+              '$cards ${cards == 1 ? 'card' : 'cards'} · $limit limit',
+            ),
+          ],
+        ),
+        if (shares.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: SizedBox(
+              height: 12,
+              child: Row(
+                children: [
+                  for (var i = 0; i < shares.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 3),
+                    Expanded(
+                      flex: (shares[i].value).round().clamp(1, 1 << 30),
+                      child: Container(color: shares[i].color),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 14,
+            runSpacing: 4,
+            children: [
+              for (final s in shares)
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(6),
+                      width: 8,
+                      height: 8,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.18),
+                        color: s.color,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
-                        Icons.schedule_rounded,
-                        color: Colors.white,
-                        size: 16,
-                      ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     Text(
-                      'NEXT DUE',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: Colors.white70,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.2,
+                      s.label,
+                      style: context.text.labelSmall?.copyWith(
+                        color: c.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: badgeBg,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    statusBadge,
-                    style: TextStyle(
-                      color: badgeFg,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
 
-            // Card name & number
-            if (nextDueCard != null)
-              Row(
+class _AllClear extends StatelessWidget {
+  const _AllClear();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.status;
+    return Card(
+      color: s.successContainer,
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            const AppGraphicWidget(
+              type: CardNudgeGraphicType.duesPaidCelebration,
+              width: 72,
+              height: 72,
+              borderRadius: 16,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (nextDueBank?.logoPath != null) ...[
-                    SvgPicture.asset(
-                      nextDueBank!.logoPath!,
-                      width: 22,
-                      height: 22,
-                      placeholderBuilder: (_) => const Icon(
-                        Icons.account_balance,
-                        size: 22,
-                        color: Colors.white70,
-                      ),
+                  Text(
+                    'All caught up! 🎉',
+                    style: context.text.titleLarge?.copyWith(
+                      color: s.onSuccessContainer,
                     ),
-                    const SizedBox(width: 8),
-                  ],
-                  Expanded(
-                    child: Text(
-                      // Short mask: the full "**** **** ****" form got cut
-                      // off and hid the last four digits at larger fonts.
-                      '${nextDueCard.name}  ••${nextDueCard.last4Digits}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'No pending payment dues across all your cards.',
+                    style: context.text.bodyMedium?.copyWith(
+                      color: s.onSuccessContainer,
                     ),
                   ),
                 ],
               ),
-            const SizedBox(height: 12),
-
-            // Amount and Pay Action Row
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                // Takes the space the button leaves; the amount shrinks to
-                // fit instead of running under the button.
-                Expanded(
-                  child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.l10n.totalDue.toUpperCase(),
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 11,
-                        letterSpacing: 1.0,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        formatHelper.formatCurrency(
-                          nextDuePayment.dueAmount,
-                          decimalDigits: 2,
-                        ),
-                        maxLines: 1,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: -0.5,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                ),
-                const SizedBox(width: 12),
-                if (nextDueCard != null)
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.black87,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      elevation: 2,
-                    ),
-                    onPressed: () => NavigationService.showBottomSheet(
-                      context: context,
-                      builder: (bottomSheetContext) =>
-                          PaymentHistoryBottomSheet(
-                        payment: nextDuePayment,
-                        card: nextDueCard,
-                        isAutoDebit: nextDueCard.isAutoDebitEnabled,
-                      ),
-                    ),
-                    icon: const Icon(Icons.payment_rounded, size: 18),
-                    label: Text(
-                      context.l10n.logPaymentButton,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-              ],
             ),
-
-            // Bottom link for additional dues
-            if (sortedUnpaid.length > 1) ...[
-              const SizedBox(height: 14),
-              Divider(
-                color: Colors.white.withValues(alpha: 0.15),
-                height: 1,
-              ),
-              const SizedBox(height: 8),
-              InkWell(
-                onTap: () =>
-                    ref.read(homeTabIndexProvider.notifier).state = 2,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          '+ ${sortedUnpaid.length - 1} more upcoming payment${sortedUnpaid.length - 1 == 1 ? '' : 's'}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Row(
-                        children: [
-                          Text(
-                            'View All',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          SizedBox(width: 4),
-                          Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            color: Colors.white70,
-                            size: 12,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
           ],
         ),
       ),
     );
   }
+}
 
-  /// 2. Quick Actions Row
-  Widget _buildQuickActions(
-    BuildContext context,
-    WidgetRef ref,
-    UserModel? user,
-  ) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+class _FirstCardPrompt extends StatelessWidget {
+  const _FirstCardPrompt({required this.user});
+  final UserModel? user;
 
-    final actions = [
-      (
-        label: context.l10n.buttonAddCard,
-        icon: Icons.add_card_rounded,
-        color: theme.colorScheme.primary,
-        onTap: () {
-          if (user != null) {
-            NavigationService.navigateTo(
-              context,
-              CreditCardFormScreen(user: user),
-            );
-          }
-        },
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Card(
+      color: c.primaryContainer,
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            const AppGraphicWidget(
+              type: CardNudgeGraphicType.emptyCards,
+              width: 76,
+              height: 76,
+              borderRadius: 16,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Track your first card',
+                    style: context.text.titleMedium?.copyWith(
+                      color: c.onPrimaryContainer,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Never miss a due date again',
+                    style: context.text.bodySmall?.copyWith(
+                      color: c.onPrimaryContainer,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: user == null
+                        ? null
+                        : () => NavigationService.navigateTo(
+                              context,
+                              CreditCardFormScreen(user: user!),
+                            ),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: Text(context.l10n.buttonAddCard),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
-      (
-        label: context.l10n.addPaymentButton,
-        icon: Icons.receipt_long_rounded,
-        color: const Color(0xFF00897B),
-        onTap: () {
-          NavigationService.showBottomSheet(
-            context: context,
-            builder: (context) => const PaymentDueEntryBottomSheet(),
+    );
+  }
+}
+
+/// Up to three cards fanned like a hand: the most urgent one in front with
+/// its full face, the others peeking out above it as one-line strips.
+/// Motion (from the mock): the cards slide out of the stack on first show,
+/// and spread a little more while pressed.
+class _WalletFan extends StatefulWidget {
+  const _WalletFan({
+    required this.cards,
+    required this.bankOf,
+    required this.labelOf,
+    required this.billingOf,
+    required this.onTap,
+  });
+  final CardBilling? Function(CreditCardModel) billingOf;
+  final List<CreditCardModel> cards;
+  final BankModel? Function(CreditCardModel) bankOf;
+  final (String?, DueUrgency) Function(CreditCardModel) labelOf;
+  final VoidCallback onTap;
+
+  @override
+  State<_WalletFan> createState() => _WalletFanState();
+}
+
+class _WalletFanState extends State<_WalletFan> {
+  bool _open = false;
+  bool _pressed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _open = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final faceHeight = (MediaQuery.sizeOf(context).width - 32) / 1.586;
+    const step = 38.0;
+    const curve = Cubic(0.2, 0.9, 0.2, 1);
+    final cards = widget.cards;
+    final n = cards.length;
+    if (n == 0) return const SizedBox.shrink();
+    final frontTop = step * (n - 1);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.onTap,
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      child: SizedBox(
+        height: faceHeight + frontTop,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            for (var i = n - 1; i >= 0; i--)
+              AnimatedPositioned(
+                duration: Duration(milliseconds: 500 + 90 * i),
+                curve: curve,
+                top: !_open
+                    ? frontTop
+                    : step * (n - 1 - i) - (_pressed ? 8.0 * i : 0),
+                left: 14.0 * i,
+                right: 14.0 * i,
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 400),
+                  opacity: _open || i == 0 ? 1 : 0,
+                  child: IgnorePointer(
+                    child: Builder(
+                      builder: (context) {
+                        final (label, urgency) = widget.labelOf(cards[i]);
+                        return CreditCardFace(
+                          card: cards[i],
+                          bank: widget.bankOf(cards[i]),
+                          height: i == 0 ? faceHeight : faceHeight - 20,
+                          pillLabel: label,
+                          urgency: urgency,
+                          peek: i != 0,
+                          billing: i == 0 ? widget.billingOf(cards[i]) : null,
+                          autoDebit: i == 0 && cards[i].isAutoDebitEnabled,
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+enum _NudgeKind { error, tertiary, warning }
+
+class _NudgeCard extends StatelessWidget {
+  const _NudgeCard({
+    required this.kind,
+    required this.icon,
+    required this.kicker,
+    required this.title,
+    required this.action,
+    required this.onTap,
+  });
+  final _NudgeKind kind;
+  final IconData icon;
+  final String kicker, title, action;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors, s = context.status;
+    final (bg, fg, btnBg, btnFg) = switch (kind) {
+      _NudgeKind.error => (c.errorContainer, c.onErrorContainer, c.onErrorContainer, c.errorContainer),
+      _NudgeKind.tertiary => (c.tertiaryContainer, c.onTertiaryContainer, c.onTertiaryContainer, c.tertiaryContainer),
+      _NudgeKind.warning => (s.warningContainer, s.onWarningContainer, s.onWarningContainer, s.warningContainer),
+    };
+    return SizedBox(
+      width: 252,
+      child: Material(
+        color: bg,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(icon, size: 16, color: fg),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        kicker,
+                        style: context.text.labelMedium?.copyWith(color: fg),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.titleMedium?.copyWith(
+                      color: fg,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: btnBg.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Text(
+                    action,
+                    style: context.text.labelLarge?.copyWith(color: btnFg),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DateRibbon extends StatelessWidget {
+  const _DateRibbon({
+    required this.unpaid,
+    required this.cards,
+    required this.bankOf,
+    required this.today,
+    required this.onTap,
+  });
+  final List<PaymentModel> unpaid;
+  final List<CreditCardModel> cards;
+  final BankModel? Function(CreditCardModel) bankOf;
+  final DateTime today;
+  final void Function(PaymentModel) onTap;
+
+  static String _short(double v) => v >= 100000
+      ? '${(v / 100000).toStringAsFixed(v % 100000 == 0 ? 0 : 1)}L'
+      : '${(v / 1000).round()}k';
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final first = today.subtract(const Duration(days: 2));
+    return SizedBox(
+      height: 96,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: 23,
+        separatorBuilder: (_, __) => const SizedBox(width: 6),
+        itemBuilder: (context, i) {
+          final day = first.add(Duration(days: i));
+          final due = unpaid.where((p) {
+            final d = p.dueDate.toLocal();
+            return d.year == day.year && d.month == day.month && d.day == day.day;
+          }).toList();
+          final isToday = day == today;
+          final amount = due.fold<double>(0, (s, p) => s + p.dueAmount);
+          final card = due.isEmpty
+              ? null
+              : cards.where((x) => x.id == due.first.cardId).firstOrNull;
+          final color = card == null ? null : bankColorOf(bankOf(card));
+          return SizedBox(
+            width: 52,
+            child: Material(
+              color: isToday ? c.primary : c.surfaceContainer,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                onTap: due.isEmpty ? null : () => onTap(due.first),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      isToday ? 'TODAY' : DateFormat('E').format(day).substring(0, 1),
+                      style: context.text.labelSmall?.copyWith(
+                        fontSize: 10,
+                        color: isToday ? c.onPrimary : c.onSurfaceVariant,
+                      ),
+                    ),
+                    Text(
+                      '${day.day}',
+                      style: context.text.titleLarge?.copyWith(
+                        color: isToday ? c.onPrimary : c.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    if (color != null)
+                      Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 6),
+                        padding: const EdgeInsets.symmetric(vertical: 1),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: color,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          _short(amount),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      )
+                    else
+                      const SizedBox(height: 16),
+                  ],
+                ),
+              ),
+            ),
           );
         },
       ),
-      (
-        label: 'EMI Calculator',
-        icon: Icons.calculate_outlined,
-        color: const Color(0xFF7E57C2),
-        onTap: () {
-          NavigationService.navigateTo(context, const EmiCalculatorScreen());
-        },
-      ),
-      (
-        label: context.l10n.spendAnalysisTitle,
-        icon: Icons.insights_rounded,
-        color: const Color(0xFFE65100),
-        onTap: () {
-          NavigationService.navigateTo(context, const SpendAnalysisScreen());
-        },
-      ),
-    ];
+    );
+  }
+}
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      physics: const BouncingScrollPhysics(),
+class _HealthBento extends StatelessWidget {
+  const _HealthBento({
+    required this.utilization,
+    required this.totalLimit,
+    required this.totalDue,
+    required this.threshold,
+    required this.overUtilized,
+    required this.dueThisWeek,
+    required this.fmt,
+    required this.onTap,
+  });
+  final double utilization, totalLimit, totalDue, threshold, dueThisWeek;
+  final int overUtilized;
+  final FormatHelper fmt;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors, s = context.status;
+    final (label, kind, color) = overUtilized > 0 || utilization > 0.5
+        ? ('High', PillKind.overdue, c.error)
+        : utilization > 0.3
+            ? ('Moderate', PillKind.soon, s.warning)
+            : ('Good', PillKind.ok, s.success);
+    final pct = utilization < 0.01 && utilization > 0
+        ? '<1%'
+        : '${(utilization * 100).round()}%';
+    final toPay = totalDue - threshold * totalLimit;
+    final available = (totalLimit - totalDue).clamp(0.0, double.infinity);
+
+    return IntrinsicHeight(
       child: Row(
-        children: actions.map((act) {
-          return Padding(
-            padding: const EdgeInsets.only(right: 10),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            flex: 11,
             child: Material(
-              color: act.color.withValues(alpha: isDark ? 0.15 : 0.08),
-              borderRadius: BorderRadius.circular(16),
+              color: c.surfaceContainer,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               child: InkWell(
-                onTap: act.onTap,
-                borderRadius: BorderRadius.circular(16),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: act.color.withValues(alpha: isDark ? 0.3 : 0.2),
-                      width: 1,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
                     children: [
-                      Icon(act.icon, size: 18, color: act.color),
-                      const SizedBox(width: 8),
-                      Text(
-                        act.label,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: theme.colorScheme.onSurface,
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          context.l10n.utilization,
+                          style: context.text.labelMedium?.copyWith(
+                            color: c.onSurfaceVariant,
+                          ),
                         ),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: 104,
+                        height: 104,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            CircularProgressIndicator(
+                              value: utilization.clamp(0.0, 1.0),
+                              strokeWidth: 11,
+                              strokeCap: StrokeCap.round,
+                              color: color,
+                              backgroundColor: c.surfaceContainerHighest,
+                            ),
+                            Center(
+                              child: Text(
+                                pct,
+                                style: context.text.headlineSmall,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      StatusPill(label, kind: kind),
+                      if (toPay > 0) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Pay ${fmt.formatCurrency(toPay, decimalDigits: 0)} to get under ${(threshold * 100).round()}%',
+                          textAlign: TextAlign.center,
+                          style: context.text.bodySmall?.copyWith(
+                            color: c.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 10,
+            child: Column(
+              children: [
+                Expanded(
+                  child: _MiniMetric(
+                    label: 'Available credit',
+                    value: fmt.formatCurrency(available, decimalDigits: 0),
+                    progress: totalLimit == 0 ? 0 : 1 - available / totalLimit,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: _MiniMetric(
+                    label: 'Due this week',
+                    value: fmt.formatCurrency(dueThisWeek, decimalDigits: 0),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniMetric extends StatelessWidget {
+  const _MiniMetric({required this.label, required this.value, this.progress});
+  final String label, value;
+  final double? progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: c.surfaceContainer,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            label,
+            style: context.text.labelMedium?.copyWith(color: c.onSurfaceVariant),
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(value, style: context.text.headlineSmall),
+          ),
+          if (progress != null) ...[
+            const SizedBox(height: 10),
+            LinearProgressIndicator(
+              value: progress!.clamp(0.0, 1.0),
+              minHeight: 6,
+              borderRadius: BorderRadius.circular(3),
+              backgroundColor: c.surfaceContainerHighest,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Tools extends StatelessWidget {
+  const _Tools();
+
+  @override
+  Widget build(BuildContext context) {
+    final tools = <(IconData, String, VoidCallback)>[
+      (Icons.calculate_outlined, 'EMI calculator',
+          () => NavigationService.navigateTo(context, const EmiCalculatorScreen())),
+      (Icons.bar_chart_rounded, context.l10n.spendAnalysisTitle,
+          () => NavigationService.navigateTo(context, const SpendAnalysisScreen())),
+      (Icons.sms_outlined, 'Bill inbox',
+          () => NavigationService.navigateTo(context, const DetectedBillsScreen())),
+    ];
+    final c = context.colors;
+    return IntrinsicHeight(
+      child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < tools.length; i++) ...[
+          if (i > 0) const SizedBox(width: 10),
+          Expanded(
+            child: Material(
+              color: c.surfaceContainer,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                onTap: tools[i].$3,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: c.secondaryContainer,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          tools[i].$1,
+                          size: 20,
+                          color: c.onSecondaryContainer,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        tools[i].$2,
+                        maxLines: 2,
+                        style: context.text.labelLarge,
                       ),
                     ],
                   ),
                 ),
               ),
             ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-
-  /// 3. Compact 2x2 Metric Grid
-  Widget _buildCompactMetricGrid(
-    BuildContext context,
-    WidgetRef ref,
-    double totalCreditLimit,
-    double totalDue,
-    double utilization,
-    int overUtilizedCards,
-  ) {
-    final theme = Theme.of(context);
-    final formatHelper = ref.watch(formatHelperProvider);
-
-    // Compute Health Status
-    final String healthTitle;
-    final String healthValue;
-    final String healthSubtitle;
-    final Color healthColor;
-    final IconData healthIcon;
-
-    if (overUtilizedCards > 0) {
-      healthTitle = context.l10n.overUtilization;
-      healthValue =
-          '$overUtilizedCards Card${overUtilizedCards == 1 ? '' : 's'}';
-      healthSubtitle = 'Above threshold';
-      healthColor = theme.colorScheme.error;
-      healthIcon = Icons.warning_amber_rounded;
-    } else if (utilization <= 0.30) {
-      healthTitle = 'Credit Health';
-      healthValue = 'Good';
-      healthSubtitle = '< 30% ratio';
-      healthColor = const Color(0xFF43A047);
-      healthIcon = Icons.health_and_safety_outlined;
-    } else if (utilization <= 0.50) {
-      healthTitle = 'Credit Health';
-      healthValue = 'Moderate';
-      healthSubtitle = '30% - 50%';
-      healthColor = const Color(0xFFFFB300);
-      healthIcon = Icons.shield_outlined;
-    } else {
-      healthTitle = 'Credit Health';
-      healthValue = 'High';
-      healthSubtitle = '> 50% limit';
-      healthColor = theme.colorScheme.error;
-      healthIcon = Icons.warning_amber_rounded;
-    }
-
-    final utilizationStr = utilization < 0.01 && utilization > 0
-        ? '< 1%'
-        : '${(utilization * 100).toStringAsFixed(0)}%';
-
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisSpacing: 12,
-      mainAxisSpacing: 12,
-      childAspectRatio: 1.30,
-      children: [
-        // Tile 1: Total Credit Limit
-        DashboardCompactMetricTile(
-          title: context.l10n.totalCreditLimit,
-          value: formatHelper.formatCurrency(totalCreditLimit),
-          icon: Icons.credit_card,
-          color: theme.colorScheme.primary,
-          onTap: () {
-            ref.read(activeCardFilterProvider.notifier).state =
-                CardFilterType.all;
-            ref.read(homeTabIndexProvider.notifier).state = 1;
-          },
-        ),
-
-        // Tile 2: Total Due
-        DashboardCompactMetricTile(
-          title: context.l10n.totalDue,
-          value: totalDue > 0
-              ? formatHelper.formatCurrency(totalDue)
-              : 'No Dues',
-          subtitle: totalDue == 0 ? 'All clear' : null,
-          icon: Icons.account_balance_wallet_outlined,
-          color: totalDue > 0
-              ? theme.colorScheme.error
-              : const Color(0xFF43A047),
-          onTap: () => ref.read(homeTabIndexProvider.notifier).state = 2,
-        ),
-
-        // Tile 3: Utilization
-        DashboardCompactMetricTile(
-          title: context.l10n.utilization,
-          value: utilizationStr,
-          subtitle: totalCreditLimit > 0
-              ? 'of total limit'
-              : null,
-          icon: Icons.pie_chart_outline,
-          color: theme.colorScheme.secondary,
-        ),
-
-        // Tile 4: Credit Health or Overutilized Cards
-        DashboardCompactMetricTile(
-          title: healthTitle,
-          value: healthValue,
-          subtitle: healthSubtitle,
-          icon: healthIcon,
-          color: healthColor,
-          onTap: () {
-            if (overUtilizedCards > 0) {
-              ref.read(activeCardFilterProvider.notifier).state =
-                  CardFilterType.overutilized;
-            } else {
-              ref.read(activeCardFilterProvider.notifier).state =
-                  CardFilterType.all;
-            }
-            ref.read(homeTabIndexProvider.notifier).state = 1;
-          },
-        ),
+          ),
+        ],
       ],
+    ),
     );
-  }
-
-  /// 4. Alerts
-  List<Widget> _buildAlert(
-    BuildContext context,
-    List<Map<String, dynamic>> alerts,
-  ) {
-    final theme = Theme.of(context);
-    return [
-      Text(
-        context.l10n.alerts,
-        style: theme.textTheme.titleMedium?.copyWith(
-          fontSize: 16,
-          fontWeight: FontWeight.bold,
-          color: theme.colorScheme.onSurface,
-        ),
-      ),
-      const SizedBox(height: 8),
-      Column(
-        children: alerts
-            .map(
-              (alert) => DashboardNotificationAlertCard(
-                text: alert['text'] as String,
-                icon: alert['icon'] as IconData,
-                color: alert['color'] as Color,
-                onTap: alert['onTap'] as VoidCallback?,
-              ),
-            )
-            .toList(),
-      ),
-      const SizedBox(height: 20),
-    ];
   }
 }

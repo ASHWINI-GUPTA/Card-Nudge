@@ -1,9 +1,9 @@
 import 'package:card_nudge/helper/app_localizations_extension.dart';
 import 'package:card_nudge/helper/date_extension.dart';
 import 'package:flutter/material.dart';
+import 'package:card_nudge/presentation/theme/app_snack_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../data/enums/payment_option.dart';
 import '../../data/hive/models/credit_card_model.dart';
@@ -14,6 +14,7 @@ import '../providers/credit_card_provider.dart';
 import '../providers/format_provider.dart';
 import '../providers/payment_provider.dart';
 import 'credit_card_color_dot_indicator.dart';
+import 'credit_card_face.dart';
 
 final selectedOptionProvider = StateProvider<PaymentOption>(
   (ref) => PaymentOption.totalDue,
@@ -238,13 +239,13 @@ class _PaymentHistoryBottomSheetState
 
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.paymentLoggedSuccess)),
+          AppSnackBar(content: Text(context.l10n.paymentLoggedSuccess)),
         );
       }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${context.l10n.paymentLogError}: $e')),
+          AppSnackBar(content: Text('${context.l10n.paymentLogError}: $e')),
         );
       }
     } finally {
@@ -306,31 +307,7 @@ class _PaymentHistoryBottomSheetState
               // Card Context Header
               Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child:
-                        bank?.logoPath != null
-                            ? SvgPicture.asset(
-                              bank!.logoPath!,
-                              placeholderBuilder:
-                                  (_) => Icon(
-                                    Icons.credit_card_rounded,
-                                    size: 20,
-                                    color: theme.colorScheme.primary,
-                                  ),
-                            )
-                            : Icon(
-                              Icons.credit_card_rounded,
-                              size: 20,
-                              color: theme.colorScheme.primary,
-                            ),
-                  ),
+                  BankLogo(bank: bank, size: 44, radius: 12),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(

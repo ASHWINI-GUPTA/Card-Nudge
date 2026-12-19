@@ -10,6 +10,7 @@ import 'l10n/app_localizations.dart';
 import 'presentation/providers/router_provider.dart';
 import 'presentation/providers/setting_provider.dart';
 import 'presentation/providers/sync_provider.dart';
+import 'presentation/theme/app_theme.dart';
 import 'presentation/widgets/sync_lifecycle_listener.dart';
 
 import 'package:flutter/gestures.dart';
@@ -54,16 +55,8 @@ class CreditCardApp extends ConsumerWidget {
               MaterialApp.router(
                 scrollBehavior: CustomScrollBehavior(),
                 title: AppStrings.appTitle,
-                theme: ThemeData(
-                  useMaterial3: true,
-                  colorSchemeSeed: Colors.blue,
-                  brightness: Brightness.light,
-                ),
-                darkTheme: ThemeData(
-                  useMaterial3: true,
-                  colorSchemeSeed: Colors.blue,
-                  brightness: Brightness.dark,
-                ),
+                theme: AppTheme.light(),
+                darkTheme: AppTheme.dark(),
                 themeMode: settings.themeMode,
                 locale: Locale(settings.language.code),
                 supportedLocales: [

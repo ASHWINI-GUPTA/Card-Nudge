@@ -66,8 +66,7 @@ void main() {
       await tester.pump();
       expect(find.text('John Doe'), findsOneWidget);
       expect(find.text('test@example.com'), findsOneWidget);
-      expect(find.byIcon(Icons.logout), findsOneWidget);
-      expect(find.text('Cloud Connected'), findsOneWidget);
+            expect(find.text('Synced'), findsOneWidget);
     });
 
     testWidgets('calls signOut when logout is pressed', (WidgetTester tester) async {
@@ -81,7 +80,8 @@ void main() {
       ));
 
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.logout));
+      await tester.scrollUntilVisible(find.text('Logout'), 200);
+      await tester.tap(find.text('Logout'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
@@ -119,6 +119,7 @@ void main() {
       ));
 
       await tester.pump();
+      await tester.scrollUntilVisible(find.text('Dark'), 200);
       await tester.tap(find.text('Dark'));
       await tester.pump();
 

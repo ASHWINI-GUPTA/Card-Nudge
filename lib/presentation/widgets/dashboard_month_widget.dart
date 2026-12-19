@@ -1,6 +1,7 @@
 import 'package:card_nudge/data/hive/models/payment_model.dart';
 import 'package:card_nudge/helper/app_localizations_extension.dart';
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -22,15 +23,15 @@ class DashboardMonthWidget extends ConsumerWidget {
     final legendItems = [
       {
         'label': context.l10n.monthOnTime,
-        'color': const Color(0xFF43A047), // Green 600
+        'color': context.status.success,
       },
       {
         'label': context.l10n.monthDelayed,
-        'color': const Color(0xFFFFB300), // Amber 600
+        'color': context.status.warning,
       },
       {
         'label': context.l10n.monthNotPaid,
-        'color': const Color(0xFFE53935), // Red 600
+        'color': theme.colorScheme.error,
       },
       {
         'label': context.l10n.monthNoData,
@@ -229,23 +230,20 @@ class DashboardMonthWidget extends ConsumerWidget {
                         final String itemStatusLabel;
 
                         if (!payment.isPaid) {
-                          itemColor = const Color(0xFFE53935); // Red 600
+                          itemColor = theme.colorScheme.error;
                           itemIcon = Icons.pending_actions;
                           itemStatusLabel = context.l10n.monthNotPaid;
                         } else if (isDelayed) {
-                          itemColor = const Color(0xFFFFB300); // Amber 600
+                          itemColor = context.status.warning;
                           itemIcon = Icons.schedule;
                           itemStatusLabel = context.l10n.monthDelayed;
                         } else {
-                          itemColor = const Color(0xFF43A047); // Green 600
+                          itemColor = context.status.success;
                           itemIcon = Icons.check_circle_outline;
                           itemStatusLabel = context.l10n.monthOnTime;
                         }
 
-                        final Color itemTextColor =
-                            (itemColor == const Color(0xFFFFB300) && !isDark)
-                                ? const Color(0xFFB45309)
-                                : itemColor;
+                        final Color itemTextColor = itemColor;
 
                         final String subtitleText;
                         if (payment.isPaid && payment.paymentDate != null) {
@@ -287,7 +285,7 @@ class DashboardMonthWidget extends ConsumerWidget {
                                   color:
                                       payment.isPaid
                                           ? theme.colorScheme.onSurface
-                                          : const Color(0xFFE53935),
+                                          : theme.colorScheme.error,
                                 ),
                               ),
                               const SizedBox(height: 4),

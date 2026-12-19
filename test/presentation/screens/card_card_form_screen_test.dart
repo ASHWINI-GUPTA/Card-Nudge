@@ -1,3 +1,4 @@
+import 'dart:ui' show Size;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -37,6 +38,9 @@ void main() {
     });
 
     testWidgets('renders all form fields', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 3200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(createTestApp(
         CreditCardFormScreen(user: user),
         overrides: [
@@ -50,11 +54,14 @@ void main() {
       await tester.pump();
 
       expect(find.text('Add Card'), findsOneWidget); // Appbar title
-      expect(find.byType(TextFormField), findsNWidgets(6)); // Name, Bank, Network, Last4, Limit, Grace period
-      expect(find.text('Save', skipOffstage: false), findsOneWidget);
+      expect(find.byType(TextFormField), findsNWidgets(3)); // Name, Last4, Limit
+      expect(find.text('Add to wallet', skipOffstage: false), findsOneWidget);
     });
 
     testWidgets('shows validation errors when saving empty form', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 3200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(createTestApp(
         CreditCardFormScreen(user: user),
         overrides: [
@@ -67,7 +74,7 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      final saveButton = find.text('Save', skipOffstage: false);
+      final saveButton = find.text('Add to wallet', skipOffstage: false);
       await tester.ensureVisible(saveButton);
       await tester.pumpAndSettle();
       await tester.tap(saveButton);
@@ -77,6 +84,9 @@ void main() {
     });
 
     testWidgets('saves card successfully', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 3200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(createTestApp(
         CreditCardFormScreen(user: user),
         overrides: [
@@ -110,21 +120,19 @@ void main() {
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.widgetWithText(TextFormField, 'Bank *'));
+      await tester.ensureVisible(find.text('Choose your bank'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextFormField, 'Bank *'));
+      await tester.tap(find.text('Choose your bank'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Test Bank'));
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.widgetWithText(TextFormField, 'Card Network'));
+      await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Visa'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextFormField, 'Card Network'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Visa'));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Visa'));
       await tester.pumpAndSettle();
 
-      final saveButton = find.text('Save', skipOffstage: false);
+      final saveButton = find.text('Add to wallet', skipOffstage: false);
       await tester.ensureVisible(saveButton);
       await tester.pumpAndSettle();
       await tester.tap(saveButton);
