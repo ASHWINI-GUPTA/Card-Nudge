@@ -5,6 +5,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -17,54 +18,121 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.UUID
+import java.security.MessageDigest
 
 /**
  * Captures bank / card messages for bill detection.
  *
  * Privacy: only notifications from SMS apps and known bank / payment apps
- * that contain finance words are kept. Everything else (chats, email, OTPs)
- * is dropped here and never stored.
+ * that mention a card (or a known bank) and a bill or money word are kept.
+ * Everything else (chats, email, OTPs) is dropped here and never stored.
+ *
+ * This is a keyword gate only: what a message means is decided in Dart.
  */
 class CardNotificationListener : NotificationListenerService() {
 
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        connected = true
+        // Pick up messages that arrived while the listener was not running.
+        try {
+            activeNotifications?.forEach { capture(it) }
+        } catch (e: Exception) {
+            // Some OEM builds throw right after connecting; new posts still work.
+        }
+    }
+
+    override fun onListenerDisconnected() {
+        super.onListenerDisconnected()
+        connected = false
+        requestReconnect(applicationContext)
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         super.onNotificationPosted(sbn)
+        capture(sbn)
+    }
+
+    private fun capture(sbn: StatusBarNotification?) {
         if (sbn == null || sbn.isOngoing) return
         val pkg = sbn.packageName ?: return
         if (pkg == packageName) return
         if (!isAllowedSource(applicationContext, pkg)) return
 
-        val extras = sbn.notification?.extras ?: return
+        val notification = sbn.notification ?: return
+        // A group summary only repeats its children ("3 new messages").
+        if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
+
+        val extras = notification.extras ?: return
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
         val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString() ?: ""
-        val body = if (bigText.length > text.length) bigText else text
-        if (body.isBlank()) return
 
-        val kind = quickClassify(body)
-        if (kind == null) return // not a bill / payment message
-
-        val item = JSONObject().apply {
-            put("id", UUID.randomUUID().toString())
-            put("packageName", pkg)
-            put("title", title)
-            put("body", body)
-            put("timestamp", System.currentTimeMillis())
+        // SMS apps use MessagingStyle: several SMS from one sender are bundled
+        // into one notification whose text shows only the latest. Read each.
+        val messages = mutableListOf<Pair<String, Long>>()
+        if (Build.VERSION.SDK_INT >= 24) {
+            try {
+                val arr = extras.getParcelableArray(Notification.EXTRA_MESSAGES)
+                if (arr != null) {
+                    for (m in Notification.MessagingStyle.Message.getMessagesFromBundleArray(arr)) {
+                        val t = m.text?.toString()
+                        if (!t.isNullOrBlank()) messages.add(t to m.timestamp)
+                    }
+                }
+            } catch (e: Exception) {
+                // Malformed extras from some OEM apps; fall back to the text.
+            }
         }
-        saveToBuffer(applicationContext, item)
-        showBillFoundNotification(applicationContext, title, kind)
+        if (messages.isEmpty()) {
+            val body = if (bigText.length > text.length) bigText else text
+            if (body.isBlank()) return
+            messages.add(body to sbn.postTime)
+        }
+
+        var lastKind: String? = null
+        for ((body, timestamp) in messages) {
+            if (!passesGate(title, body)) continue
+            val kind = notifyKind(body)
+            val item = JSONObject().apply {
+                put("id", stableId(body))
+                put("packageName", pkg)
+                put("title", title)
+                put("body", body)
+                put("timestamp", if (timestamp > 0) timestamp else System.currentTimeMillis())
+                put("notify", kind != null)
+            }
+            if (saveToBuffer(applicationContext, item) && kind != null) lastKind = kind
+        }
+        if (lastKind != null) showBillFoundNotification(applicationContext, title, lastKind)
     }
 
     companion object {
         private const val PREFS_NAME = "card_nudge_notification_buffer"
         private const val KEY_BUFFER = "raw_notifications_json"
         private const val MAX_BUFFER_SIZE = 300
+        private const val KEY_SEEN = "seen_ids_json"
+        private const val MAX_SEEN = 500
 
         const val CHANNEL_ID = "bill_detection"
         const val NOTIFICATION_ID = 7301
         const val EXTRA_LAUNCH_ACTION = "card_nudge_launch_action"
         const val ACTION_OPEN_DETECTED_BILLS = "open_detected_bills"
+
+        /** True while Android has the listener bound. */
+        @Volatile
+        private var connected = false
+
+        /** Asks Android to bind the listener again if it was dropped. */
+        fun requestReconnect(context: Context) {
+            if (connected || Build.VERSION.SDK_INT < 24) return
+            if (context.packageName !in NotificationManagerCompat.getEnabledListenerPackages(context)) return
+            try {
+                requestRebind(ComponentName(context, CardNotificationListener::class.java))
+            } catch (e: Exception) {
+                // Not fatal: Android rebinds on its own eventually.
+            }
+        }
 
         /** SMS apps commonly preinstalled in India, plus bank and payment apps. */
         private val KNOWN_SOURCES = setOf(
@@ -102,28 +170,46 @@ class CardNotificationListener : NotificationListenerService() {
             "com.ftc.onecard",
         )
 
-        private val FINANCE = Regex(
-            "card|due|bill|statement|payment|rs\\.?|inr|₹|amount|a/c",
-            RegexOption.IGNORE_CASE,
+        private fun regex(pattern: String) = Regex(pattern, RegexOption.IGNORE_CASE)
+
+        private val OTP = regex("\\botp\\b|one[- ]time password|verification code")
+        private val OTP_WARNING = regex(
+            "\\b(?:never|do not|don'?t)\\s+(?:share|disclose|reveal)\\b[^.!\n]*|" +
+                "\\b(?:never|not)\\s+(?:asks?|calls?)\\b[^.!\n]*",
         )
-        private val OTP = Regex(
-            "\\botp\\b|one[- ]time password|verification code",
-            RegexOption.IGNORE_CASE,
+        private val CARD = regex("card|\\bcc\\b")
+        private val BILL = regex(
+            "\\bdues?\\b|statement|\\bbill\\b|outstanding|payable|pay by|last date|" +
+                "\\btad\\b|\\bmad\\b|auto ?pay|(?:min|minimum|total) (?:amt|amount)",
         )
-        private val PAYMENT = Regex(
-            "(payment|amount) of .{0,40}(received|credited)|received (your )?payment|" +
-                "thank you for (your|the) payment|payment .{0,70}(successful|was received)",
-            RegexOption.IGNORE_CASE,
+        private val MONEY = regex(
+            "payment|\\bpaid\\b|received|credited|spent|debited|\\btxn\\b|transaction|" +
+                "purchase|refund|revers|cashback|offer|pre-?approved|\\bemi\\b|upgrade",
         )
-        private val NOISE = Regex(
-            "(spent|debited|txn|transaction).{0,60}\\bat\\b|cashback|offer|pre-?approved|upgrade now",
-            RegexOption.IGNORE_CASE,
+        private val NOT_CARD_PRODUCT = regex("\\bloan\\b|savings|salary|fixed deposit")
+
+        /** Fragments of DLT sender ids such as "VM-HDFCBK". */
+        private val BANK_SENDER = regex(
+            "idfc|hdfc|icici|axis|kotak|sbi|aubank|yesbnk|indus|rbl|hsbc|scbank|amex|" +
+                "bobcrd|fedbnk|onecrd|onecard|pnb|canbnk|canara|unionb|idbi",
         )
-        private val BILL = Regex(
-            "statement|bill (is )?generated|\\bdue\\b|\\btad\\b|\\bmad\\b|pay by|auto ?pay",
-            RegexOption.IGNORE_CASE,
+        private val BANK_IN_TEXT = regex(
+            "\\b(?:idfc|hdfc|icici|axis|kotak|sbi|state bank of india|au small finance|au bank|" +
+                "yes bank|indusind|rbl|hsbc|standard chartered|american express|amex|" +
+                "bank of baroda|bobcard|federal bank|onecard|pnb|punjab national|canara|" +
+                "union bank|idbi)\\b",
         )
-        private val CARD = Regex("credit ?card|\\bcard\\b", RegexOption.IGNORE_CASE)
+
+        /** Wording that is worth a "Bill found" alert (not just the inbox). */
+        private val ALERT_BILL = regex(
+            "statement|bill (?:is )?(?:generated|ready)|due date|due (?:on|by)|\\bis due\\b|" +
+                "(?:total|min(?:imum)?)(?: amt\\.?| amount)? due|pay(?:able)? by|last date|" +
+                "\\btad\\b|\\bmad\\b|outstanding (?:of|on)",
+        )
+        private val ALERT_PAYMENT = regex("\\bpayment\\b|\\bpaid\\b|credited")
+        private val NO_ALERT = regex(
+            "spent|\\btxn\\b|transaction|refund|offer|pre-?approved|failed|declined|unsuccessful",
+        )
 
         fun isAllowedSource(context: Context, pkg: String): Boolean {
             if (pkg in KNOWN_SOURCES) return true
@@ -135,25 +221,60 @@ class CardNotificationListener : NotificationListenerService() {
         }
 
         /**
-         * Light pre-filter mirroring the Dart BillReader intent rules. Returns
-         * "bill", "payment" or null (drop). The full read happens in Dart.
+         * Keyword gate, mirroring BillReader in Dart: a card (or known bank)
+         * plus a bill or money word, and not a one-time password.
          */
-        fun quickClassify(body: String): String? {
-            if (!FINANCE.containsMatchIn(body) || !CARD.containsMatchIn(body)) return null
-            if (OTP.containsMatchIn(body)) return null
-            if (PAYMENT.containsMatchIn(body)) return "payment"
-            if (NOISE.containsMatchIn(body)) return null
-            if (BILL.containsMatchIn(body)) return "bill"
-            return null
+        fun passesGate(sender: String, body: String): Boolean {
+            if (OTP.containsMatchIn(OTP_WARNING.replace(body, " "))) return false
+            val hasBill = BILL.containsMatchIn(body)
+            if (CARD.containsMatchIn(body) || CARD.containsMatchIn(sender)) {
+                return hasBill || MONEY.containsMatchIn(body)
+            }
+            val hasBank = BANK_SENDER.containsMatchIn(sender) || BANK_IN_TEXT.containsMatchIn(body)
+            return hasBank && hasBill && !NOT_CARD_PRODUCT.containsMatchIn(body)
         }
 
+        /** "bill", "payment", or null to add to the inbox without an alert. */
+        fun notifyKind(body: String): String? {
+            if (ALERT_BILL.containsMatchIn(body)) return "bill"
+            if (NO_ALERT.containsMatchIn(body)) return null
+            return if (ALERT_PAYMENT.containsMatchIn(body)) "payment" else null
+        }
+
+        /**
+         * Same text -> same id, so a re-posted notification (or the same SMS
+         * shown by two SMS apps) is stored once. Dart also skips ids it has.
+         */
+        fun stableId(body: String): String {
+            val normalized = body.lowercase().replace(Regex("\\s+"), " ").trim()
+            val digest = MessageDigest.getInstance("SHA-256")
+                .digest(normalized.toByteArray(Charsets.UTF_8))
+            return digest.take(16).joinToString("") { "%02x".format(it) }
+        }
+
+        /**
+         * Adds [item] unless its id was captured recently. SMS apps re-post a
+         * whole bundled conversation with every new SMS, so the ids already
+         * handed to Dart are remembered too (last [MAX_SEEN]).
+         */
         @Synchronized
-        fun saveToBuffer(context: Context, item: JSONObject) {
+        fun saveToBuffer(context: Context, item: JSONObject): Boolean {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val id = item.optString("id")
+            val seen = readArray(prefs.getString(KEY_SEEN, "[]"))
+            for (i in 0 until seen.length()) {
+                if (seen.optString(i) == id) return false
+            }
             val array = readArray(prefs.getString(KEY_BUFFER, "[]"))
             while (array.length() >= MAX_BUFFER_SIZE) array.remove(0)
             array.put(item)
-            prefs.edit().putString(KEY_BUFFER, array.toString()).apply()
+            while (seen.length() >= MAX_SEEN) seen.remove(0)
+            seen.put(id)
+            prefs.edit()
+                .putString(KEY_BUFFER, array.toString())
+                .putString(KEY_SEEN, seen.toString())
+                .apply()
+            return true
         }
 
         /** Returns buffered items without removing them (see [ackBuffer]). */
@@ -195,16 +316,21 @@ class CardNotificationListener : NotificationListenerService() {
         @Synchronized
         fun clearBuffer(context: Context) {
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .edit().remove(KEY_BUFFER).apply()
+                .edit().remove(KEY_BUFFER).remove(KEY_SEEN).apply()
         }
 
         private fun readArray(json: String?): JSONArray =
             try { JSONArray(json ?: "[]") } catch (e: Exception) { JSONArray() }
 
-        private fun pendingCount(context: Context): Int =
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .getString(KEY_BUFFER, "[]")
-                .let { readArray(it).length() }
+        private fun pendingCount(context: Context): Int {
+            val array = readArray(
+                context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    .getString(KEY_BUFFER, "[]"),
+            )
+            return (0 until array.length()).count {
+                array.optJSONObject(it)?.optBoolean("notify", true) == true
+            }
+        }
 
         /**
          * Posts (or updates) a single "Bill found" notification. Tapping it

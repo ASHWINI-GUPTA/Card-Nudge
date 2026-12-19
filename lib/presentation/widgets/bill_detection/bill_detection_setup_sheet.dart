@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:card_nudge/presentation/theme/app_snack_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/bill_detection_provider.dart';
@@ -51,7 +52,7 @@ class _BillDetectionSetupSheetState
     final messenger = ScaffoldMessenger.of(context);
     Navigator.pop(context);
     messenger.showSnackBar(
-      const SnackBar(
+      const AppSnackBar(
         content: Text(
           "Bill detection is on. You'll be asked before anything is added.",
         ),
@@ -122,13 +123,13 @@ class _BillDetectionSetupSheetState
       theme,
       Icons.bolt_outlined,
       'Works with no setup',
-      'Statements, reminders and payment confirmations from most banks are read automatically.',
+      'Statements, reminders and payment confirmations are picked up from bank messages.',
     ),
     _point(
       theme,
       Icons.lock_outline,
       'Stays on your phone',
-      'Only bank and payment messages are read. Chats and OTPs are skipped and never saved.',
+      'Only card and bank messages are saved. Chats and OTPs never are. Skipped bank messages are deleted after 7 days.',
     ),
     _point(
       theme,
@@ -140,7 +141,7 @@ class _BillDetectionSetupSheetState
       theme,
       Icons.touch_app_outlined,
       'Easy to correct',
-      'If something is read wrong, tap the right word in the message.',
+      'If something is missing or wrong, tap another value, type it or pick a date.',
     ),
     const SizedBox(height: 16),
     SizedBox(

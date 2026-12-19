@@ -40,20 +40,21 @@ class DetectedMessageModelAdapter extends TypeAdapter<DetectedMessageModel> {
       cardEnd: fields[20] as int?,
       note: fields[21] == null ? '' : fields[21] as String,
       paymentId: fields[22] as String?,
-      usedLearnedFormat: fields[23] == null ? false : fields[23] as bool,
       undoPaidAmount: fields[24] as double?,
       undoDueAmount: fields[25] as double?,
       undoIsPaid: fields[26] as bool?,
       undoPaymentDate: fields[27] as DateTime?,
       undoCardBillingDate: fields[28] as DateTime?,
       undoCardDueDate: fields[29] as DateTime?,
+      notDuplicate: fields[30] == null ? false : fields[30] as bool,
+      unsure: fields[31] == null ? '' : fields[31] as String,
     );
   }
 
   @override
   void write(BinaryWriter writer, DetectedMessageModel obj) {
     writer
-      ..writeByte(30)
+      ..writeByte(31)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -100,8 +101,6 @@ class DetectedMessageModelAdapter extends TypeAdapter<DetectedMessageModel> {
       ..write(obj.note)
       ..writeByte(22)
       ..write(obj.paymentId)
-      ..writeByte(23)
-      ..write(obj.usedLearnedFormat)
       ..writeByte(24)
       ..write(obj.undoPaidAmount)
       ..writeByte(25)
@@ -113,7 +112,11 @@ class DetectedMessageModelAdapter extends TypeAdapter<DetectedMessageModel> {
       ..writeByte(28)
       ..write(obj.undoCardBillingDate)
       ..writeByte(29)
-      ..write(obj.undoCardDueDate);
+      ..write(obj.undoCardDueDate)
+      ..writeByte(30)
+      ..write(obj.notDuplicate)
+      ..writeByte(31)
+      ..write(obj.unsure);
   }
 
   @override

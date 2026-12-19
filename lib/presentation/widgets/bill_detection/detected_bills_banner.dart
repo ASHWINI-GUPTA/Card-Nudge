@@ -17,7 +17,7 @@ class DetectedBillsBanner extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Material(
-        color: cs.tertiaryContainer,
+        color: cs.primaryContainer,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -27,31 +27,41 @@ class DetectedBillsBanner extends ConsumerWidget {
                 const DetectedBillsScreen(),
               ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                Icon(Icons.mark_email_unread_outlined, color: cs.onTertiaryContainer),
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: cs.onPrimaryContainer.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(Icons.sms_outlined, color: cs.onPrimaryContainer),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        count == 1 ? '1 bill needs a look' : '$count bills need a look',
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: cs.onTertiaryContainer,
+                        count == 1
+                            ? '1 bill found in your messages'
+                            : '$count bills found in your messages',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: cs.onPrimaryContainer,
                         ),
                       ),
                       Text(
-                        'Found in your SMS. Tap to confirm.',
+                        'Tap to review and add',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: cs.onTertiaryContainer,
+                          color: cs.onPrimaryContainer,
                         ),
                       ),
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right, color: cs.onTertiaryContainer),
+                Icon(Icons.chevron_right, color: cs.onPrimaryContainer),
               ],
             ),
           ),

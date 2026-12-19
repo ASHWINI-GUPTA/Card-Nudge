@@ -26,8 +26,16 @@ class DetectionStatus {
   /// Informational only (e.g. a payment with no open bill).
   static const info = 'info';
 
-  /// The user dismissed it.
+  /// Dismissed by an older version; shown with the skipped messages.
   static const dismissed = 'dismissed';
+
+  /// Looks like a spend, offer or refund, or the user said it is not a bill.
+  /// Kept for a few days so it can be recovered.
+  static const skipped = 'skipped';
+
+  /// The same payment already arrived from another app (bank SMS, CRED,
+  /// Google Pay…). Kept so the user can see it, never applied twice.
+  static const duplicate = 'duplicate';
 }
 
 /// One bank SMS / app notification that looked like a bill or payment.
@@ -78,6 +86,7 @@ class DetectedMessageModel extends HiveObject {
   @HiveField(14)
   int? minEnd;
 
+  /// Due date for bills; the date it was paid for payments.
   @HiveField(15)
   DateTime? dueDate;
   @HiveField(16)
@@ -100,8 +109,7 @@ class DetectedMessageModel extends HiveObject {
   @HiveField(22)
   String? paymentId;
 
-  @HiveField(23, defaultValue: false)
-  bool usedLearnedFormat;
+  // Field 23 is retired (learned formats); do not reuse it.
 
   // Snapshot of the bill before a payment was applied, for Undo.
   @HiveField(24)
@@ -118,6 +126,15 @@ class DetectedMessageModel extends HiveObject {
   DateTime? undoCardBillingDate;
   @HiveField(29)
   DateTime? undoCardDueDate;
+
+  /// The user said this is a separate payment, not a duplicate.
+  @HiveField(30, defaultValue: false)
+  bool notDuplicate;
+
+  /// Comma-separated fields the reader guessed ("total", "date"). Such a
+  /// message is not offered as one-tap ready.
+  @HiveField(31, defaultValue: '')
+  String unsure;
 
   DetectedMessageModel({
     required this.id,
@@ -143,17 +160,29 @@ class DetectedMessageModel extends HiveObject {
     this.cardEnd,
     this.note = '',
     this.paymentId,
-    this.usedLearnedFormat = false,
     this.undoPaidAmount,
     this.undoDueAmount,
     this.undoIsPaid,
     this.undoPaymentDate,
     this.undoCardBillingDate,
     this.undoCardDueDate,
+    this.notDuplicate = false,
+    this.unsure = '',
   });
 
   bool get isPayment => intent == 'payment';
   bool get needsReview => status == DetectionStatus.review;
+
+  /// Everything needed to confirm is filled in, and nothing was guessed.
+  bool get isReady =>
+      needsReview &&
+      unsure.isEmpty &&
+      cardId != null &&
+      totalAmount != null &&
+      (isPayment || dueDate != null);
+
+  bool get isSkipped =>
+      status == DetectionStatus.skipped || status == DetectionStatus.dismissed;
   bool get canUndo =>
       status == DetectionStatus.added ||
       status == DetectionStatus.paid ||

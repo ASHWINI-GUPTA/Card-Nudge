@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'package:card_nudge/data/hive/models/detected_message_model.dart';
-import 'package:card_nudge/data/hive/models/learned_format_model.dart';
 import 'package:card_nudge/data/hive/storage/bill_detection_storage.dart';
 import 'package:card_nudge/data/hive/storage/delete_queue_entry_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,7 +23,7 @@ void main() {
   group('Bill detection & DeleteQueue Hive storage', () {
     test('storages initialize without typeId collision and round-trip', () async {
       await DeleteQueueEntryStorage.initHive(); // typeId 21
-      await BillDetectionStorage.initHive(); // typeIds 35, 36
+      await BillDetectionStorage.initHive(); // typeId 35
 
       final msg = DetectedMessageModel(
         id: 'm1',
@@ -37,10 +36,6 @@ void main() {
         dueDate: DateTime.utc(2026, 12, 15),
       );
       await BillDetectionStorage.messages.put(msg.id, msg);
-      await BillDetectionStorage.formats.put(
-        'axis',
-        LearnedFormatModel(bankKey: 'axis', totalAnchor: 'amount due'),
-      );
 
       await Hive.close();
       Hive.init(tempDir.path);
@@ -51,7 +46,6 @@ void main() {
       expect(read!.status, DetectionStatus.review);
       expect(read.totalAmount, 15432.5);
       expect(read.dueDate, DateTime.utc(2026, 12, 15));
-      expect(BillDetectionStorage.formats.get('axis')!.totalAnchor, 'amount due');
     });
 
     test('legacy template boxes are deleted on init', () async {
@@ -65,7 +59,7 @@ void main() {
       expect(await Hive.boxExists('notification_templates'), isFalse);
     });
 
-    test('clearAll wipes detected messages and learned formats', () async {
+    test('clearAll wipes detected messages', () async {
       await BillDetectionStorage.initHive();
       await BillDetectionStorage.messages.put(
         'm1',
@@ -78,15 +72,10 @@ void main() {
           intent: 'reminder',
         ),
       );
-      await BillDetectionStorage.formats.put(
-        'axis',
-        LearnedFormatModel(bankKey: 'axis', totalAnchor: 'amount due'),
-      );
 
       await BillDetectionStorage.clearAll();
 
       expect(BillDetectionStorage.messages.isEmpty, isTrue);
-      expect(BillDetectionStorage.formats.isEmpty, isTrue);
     });
   });
 }

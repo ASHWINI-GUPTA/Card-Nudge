@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bill Detection v3 mocks</title>
+<style>
+:root{
+  --primary:#3a5f94;--on-primary:#fff;--pc:#d5e3ff;--on-pc:#001c3b;--sc:#dae2f9;--on-sc:#131c2b;
+  --surface:#f9f9ff;--s1:#f3f3fa;--s2:#e7e8ee;--on:#191c20;--muted:#44474e;--line:#c4c6cf;
+  --ok-c:#c8f0c9;--on-ok:#0b3d10;--warn-c:#ffdfa6;--on-warn:#2b1700;--err:#ba1a1a;--err-c:#ffdad6;
+  --hl-amt:#b9f0c8;--hl-min:#d3e4ff;--hl-date:#ecd7ff;--hl-card:#ffe2b0;
+  --page:#eef0f6;--panel:#fff;--frame:#1d2026;
+}
+:root[data-theme="dark"]{
+  --primary:#a6c8ff;--on-primary:#00315f;--pc:#1f4876;--on-pc:#d5e3ff;--sc:#3e4759;--on-sc:#dae2f9;
+  --surface:#111318;--s1:#1d2024;--s2:#282a2f;--on:#e2e2e9;--muted:#c4c6cf;--line:#44474e;
+  --ok-c:#1d4d20;--on-ok:#c8f0c9;--warn-c:#5c3f00;--on-warn:#ffdfa6;--err:#ffb4ab;--err-c:#93000a;
+  --hl-amt:#1f5a33;--hl-min:#23466e;--hl-date:#4f3366;--hl-card:#6a4a12;
+  --page:#0b0d11;--panel:#15181d;--frame:#000;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--on);font:14px/1.45 Roboto,"Segoe UI",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:1200px;margin:0 auto;padding:24px 16px 64px}
+header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+h1{margin:0 0 4px;font-size:24px}
+h2{font-size:18px;margin:32px 0 4px}
+header p,.lead{margin:0;color:var(--muted);max-width:760px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.flow>div{border-radius:12px;padding:12px;background:var(--s1)}
+.flow b{display:block;margin-bottom:4px}
+
+.phones{display:flex;flex-wrap:wrap;gap:28px;margin-top:16px;justify-content:center}
+figure{margin:0;width:344px}
+figcaption{margin-bottom:8px}
+figcaption b{display:block;font-size:15px}
+figcaption span{color:var(--muted);font-size:13px;display:block;min-height:38px}
+.phone{border:9px solid var(--frame);border-radius:36px;background:var(--surface);height:700px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.bar{display:flex;align-items:center;gap:10px;padding:16px 16px 10px;font-size:20px}
+.bar .act{margin-left:auto;font-size:13px;color:var(--primary);border:0;background:none;font-weight:600}
+.body{flex:1;overflow-y:auto;padding:0 14px 14px}
+.foot{border-top:1px solid var(--line);padding:12px 14px;display:flex;gap:10px}
+.btn{flex:1;border-radius:22px;border:1px solid var(--line);background:none;padding:9px 14px;font-weight:600}
+.btn.fill{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.tonal{background:var(--sc);border-color:var(--sc);color:var(--on-sc)}
+.btn.small{flex:0 0 auto;padding:5px 14px;font-size:13px}
+.btn:disabled{opacity:.4;cursor:default}
+.card{background:var(--s1);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.health{display:flex;gap:10px;align-items:center;border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.health.good{background:var(--ok-c);color:var(--on-ok)}
+.health.bad{background:var(--err-c)}
+.health small{display:block}
+.health .btn{margin-left:auto}
+.sect{font-size:12px;font-weight:700;color:var(--muted);margin:14px 2px 6px;text-transform:uppercase;letter-spacing:.04em}
+.chip{display:inline-block;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:700}
+.chip.ok{background:var(--ok-c);color:var(--on-ok)}
+.chip.warn{background:var(--warn-c);color:var(--on-warn)}
+.chip.mute{background:var(--s2);color:var(--muted)}
+.amt{font-size:22px;margin-top:6px}
+.muted{color:var(--muted);font-size:13px}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px;align-items:center}
+.msg{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;line-height:1.75}
+mark{color:inherit;border-radius:4px;padding:1px 3px}
+.a{background:var(--hl-amt)}.m{background:var(--hl-min)}.d{background:var(--hl-date)}.c{background:var(--hl-card)}
+.field{border-bottom:1px solid var(--line);padding:10px 0}
+.field label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.field label em{color:var(--err);font-style:normal;font-weight:700}
+.field .val{font-size:17px;margin-top:2px}
+.opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.opt{border:1px solid var(--line);background:none;border-radius:9px;padding:5px 10px;font-size:13px}
+.opt[aria-pressed="true"]{background:var(--pc);color:var(--on-pc);border-color:var(--primary);font-weight:700}
+input.type{width:100%;margin-top:6px;border:1px solid var(--primary);background:none;color:inherit;border-radius:8px;padding:8px;font:inherit}
+.note{background:var(--pc);color:var(--on-pc);border-radius:14px;padding:12px;margin-top:12px}
+.sheet-title{font-size:20px;margin:0}
+.handle{width:32px;height:4px;border-radius:2px;background:var(--line);margin:12px auto}
+.list{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line)}
+textarea{width:100%;height:118px;border:1px solid var(--line);border-radius:12px;background:none;color:inherit;font:inherit;padding:12px;resize:none}
+.toast{position:absolute;left:12px;right:12px;bottom:78px;background:var(--on);color:var(--surface);border-radius:10px;padding:10px 14px;font-size:13px;display:none}
+@media(max-width:800px){.flow{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Bill Detection v3</h1>
+    <p>New rule: if a bank message has the right keywords, you always get to see it. Parsing only decides how much is already filled in. Mock data throughout; chips and buttons respond to taps.</p>
+  </div>
+  <button class="btn small" id="theme">Light / dark</button>
+</header>
+
+<h2>Why it fails today</h2>
+<p class="lead">These sample messages were run through the current reader. None of them reaches the review screen with a due date.</p>
+<div class="panel" style="margin-top:10px">
+<table>
+  <tr><th>Message contains</th><th>Today</th><th>Cause</th><th>v3 target</th></tr>
+  <tr><td>Statement + "Never share OTP"</td><td>Dropped</td><td>Any mention of OTP discards it</td><td><span class="chip ok">Ready</span></td></tr>
+  <tr><td>Statement + "Check EMI offers"</td><td>Dropped</td><td>The word "offer" discards it</td><td><span class="chip ok">Ready</span></td></tr>
+  <tr><td>Statement + "Cashback earned"</td><td>Dropped</td><td>The word "cashback" discards it</td><td><span class="chip ok">Ready</span></td></tr>
+  <tr><td>SBI statement without the word "card"</td><td>Dropped</td><td>Phone-side filter requires "card"</td><td><span class="chip ok">Ready</span></td></tr>
+  <tr><td>"OneCard bill … due"</td><td>Dropped</td><td>"OneCard" is not matched as "card"</td><td><span class="chip ok">Ready</span></td></tr>
+  <tr><td>"Total outstanding … before 19-12-2026"</td><td>Dropped</td><td>No "due" or "statement"</td><td><span class="chip ok">Ready</span></td></tr>
+  <tr><td>"payable by Dec 24, 2026"</td><td>Dropped</td><td>No "due"; month-first date unknown</td><td><span class="chip ok">Ready</span></td></tr>
+  <tr><td>"Your bill is ready … Last date"</td><td>Dropped</td><td>Wording not in the list</td><td><span class="chip ok">Ready</span></td></tr>
+  <tr><td>"due date 2026-12-24"</td><td>No date</td><td>Year-first date unknown</td><td><span class="chip ok">Ready</span></td></tr>
+</table>
+</div>
+
+<h2>How a message is decided</h2>
+<div class="flow">
+  <div><span class="chip mute">1 · Keyword gate</span><b>Is it about a card bill?</b>From an SMS, bank or payment app, mentions a card or a known bank, and has a bill or payment word. Nothing else is required. Real OTP messages are never saved.</div>
+  <div><span class="chip warn">2 · Best-effort read</span><b>Fill what we can</b>Amount, minimum, date and card are each read on their own. Every other amount and date found is kept as a one-tap choice.</div>
+  <div><span class="chip ok">3 · Always review</span><b>Ready, Check, or Skipped</b><i>Ready</i>: all filled. <i>Check</i>: something missing or unsure. <i>Skipped</i>: looks like a spend or offer; visible for 7 days and recoverable.</div>
+</div>
+
+<h2>Screens</h2>
+<div class="phones">
+
+<figure>
+  <figcaption><b>1 · Inbox</b><span>Grouped by what you need to do. The status strip says whether detection is working.</span></figcaption>
+  <div class="phone">
+    <div class="bar">← Detected bills <button class="act">Paste SMS</button></div>
+    <div class="body">
+      <div class="health good"><span>●</span><div><b>Listening</b><small>Last bank message 2 h ago</small></div></div>
+      <div class="sect">Ready to add · 1</div>
+      <div class="card">
+        <span class="chip ok">Ready</span> <span class="muted">HDFC Bank · Statement</span>
+        <div class="amt">₹12,450</div>
+        <div class="muted">Regalia ••1234 · due 28 Dec</div>
+        <div class="row"><button class="btn small">Edit</button><button class="btn small fill" data-toast="Added ₹12,450 due">Add to dues</button></div>
+      </div>
+      <div class="sect">Check these · 2</div>
+      <div class="card">
+        <span class="chip warn">Add due date</span> <span class="muted">RBL Bank</span>
+        <div class="amt">₹4,999</div>
+        <div class="muted">Platinum ••2211 · due date not found</div>
+        <div class="row"><button class="btn small">Dismiss</button><button class="btn small tonal">Complete</button></div>
+      </div>
+      <div class="card">
+        <span class="chip warn">Couldn't read</span> <span class="muted">VM-FEDBNK</span>
+        <div class="muted" style="margin-top:6px">“Your card statement is ready. Log in to view your dues…”</div>
+        <div class="row"><button class="btn small">Dismiss</button><button class="btn small tonal">Fill in</button></div>
+      </div>
+      <div class="sect">Done</div>
+      <div class="card"><span class="chip mute">Marked paid</span> <span class="muted">ICICI · ₹8,300 · 6 Dec</span><div class="row"><button class="btn small">Undo</button></div></div>
+      <div class="list"><span>Skipped messages (3)</span><span>›</span></div>
+    </div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption><b>2 · Complete a bill</b><span>Only missing fields ask for input. Tap a value found in the message, or type it. Try it.</span></figcaption>
+  <div class="phone" id="complete">
+    <div class="handle"></div>
+    <div class="body">
+      <p class="sheet-title">Check this bill</p>
+      <p class="muted" style="margin-top:2px">RBL Bank · AD-RBLBNK · today</p>
+      <div class="msg">Total outstanding on your RBL Credit Card ending <mark class="c">2211</mark> is <mark class="a">Rs 4,999</mark>. Min Rs 250. Statement dated 01-12-2026. Clear it within 18 days.</div>
+      <div class="field"><label>Card <span>matched by digits</span></label><div class="val">Platinum ••2211 ▾</div></div>
+      <div class="field"><label>Total due <span>from message</span></label>
+        <div class="opts" data-group="total"><button class="opt" aria-pressed="true">₹4,999</button><button class="opt" aria-pressed="false">₹250</button><button class="opt" data-type>Type…</button></div></div>
+      <div class="field"><label>Minimum due <span>optional</span></label>
+        <div class="opts" data-group="min"><button class="opt" aria-pressed="true">₹250</button><button class="opt" aria-pressed="false">None</button><button class="opt" data-type>Type…</button></div></div>
+      <div class="field"><label>Due date <em id="need">needed</em></label>
+        <div class="opts" data-group="date"><button class="opt" aria-pressed="false">19 Dec <small>(18 days)</small></button><button class="opt" aria-pressed="false">Card's usual: 21 Dec</button><button class="opt" aria-pressed="false">📅 Pick date</button></div>
+        <div class="muted" style="margin-top:6px">The 1 Dec date is the statement date, so it is not pre-filled.</div></div>
+    </div>
+    <div class="foot"><button class="btn" data-toast="Moved to Skipped">Not a bill</button><button class="btn fill" id="add" disabled data-toast="Added ₹4,999 due">Add to dues</button></div>
+    <div class="toast"></div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption><b>3 · Nothing could be read</b><span>Still reviewable: the same sheet with an empty form. No message is a dead end.</span></figcaption>
+  <div class="phone">
+    <div class="handle"></div>
+    <div class="body">
+      <p class="sheet-title">Fill in this bill</p>
+      <p class="muted" style="margin-top:2px">VM-FEDBNK · today</p>
+      <div class="msg">Your card statement is ready. Log in to view your dues and pay on time to avoid charges.</div>
+      <div class="field"><label>Card <em>needed</em></label><div class="val muted">Choose card ▾</div></div>
+      <div class="field"><label>Total due <em>needed</em></label><input class="type" placeholder="₹ Amount" inputmode="decimal"></div>
+      <div class="field"><label>Minimum due <span>optional</span></label><input class="type" placeholder="₹ Amount" inputmode="decimal"></div>
+      <div class="field"><label>Due date <em>needed</em></label><div class="opts"><button class="opt">Card's usual: 20 Dec</button><button class="opt">📅 Pick date</button></div></div>
+    </div>
+    <div class="foot"><button class="btn">Not a bill</button><button class="btn fill" disabled>Add to dues</button></div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption><b>4 · Payment found</b><span>Shows what the payment does to the open bill before you confirm.</span></figcaption>
+  <div class="phone">
+    <div class="handle"></div>
+    <div class="body">
+      <p class="sheet-title">Payment found</p>
+      <p class="muted" style="margin-top:2px">ICICI Bank · today</p>
+      <div class="msg">Payment of <mark class="a">Rs 5,000</mark> received on your ICICI Bank Credit Card <mark class="c">XX9001</mark> on <mark class="d">09-12-26</mark>.</div>
+      <div class="field"><label>Card <span>matched by digits</span></label><div class="val">Amazon Pay ••9001 ▾</div></div>
+      <div class="field"><label>Amount paid <span>from message</span></label><div class="val">₹5,000 ✎</div></div>
+      <div class="field"><label>Paid on <span>from message</span></label><div class="val">9 Dec 2026 ✎</div></div>
+      <div class="note"><b>Partial payment</b><br>Open bill ₹8,300 − ₹5,000 = ₹3,300 left, due 25 Dec.</div>
+    </div>
+    <div class="foot"><button class="btn">Not a payment</button><button class="btn fill">Record partial</button></div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption><b>5 · Skipped messages</b><span>Nothing disappears silently. Recover anything the filter got wrong. Cleared after 7 days.</span></figcaption>
+  <div class="phone">
+    <div class="bar">← Skipped</div>
+    <div class="body">
+      <div class="list"><div><b>HDFC Bank</b> <span class="chip mute">Spend</span><div class="muted">“Rs 640 spent on card XX1234 at SWIGGY…”</div></div><button class="btn small" data-move>It's a bill</button></div>
+      <div class="list"><div><b>Axis Bank</b> <span class="chip mute">Offer</span><div class="muted">“Convert your card dues to EMI today…”</div></div><button class="btn small" data-move>It's a bill</button></div>
+      <div class="list"><div><b>SBI Card</b> <span class="chip mute">Refund</span><div class="muted">“Refund of Rs 899 credited to your card…”</div></div><button class="btn small" data-move>It's a bill</button></div>
+      <p class="muted">OTP messages are never saved, so they don't appear here.</p>
+    </div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption><b>6 · Paste a message</b><span>For a message detection missed, such as one that arrived before setup or while muted.</span></figcaption>
+  <div class="phone">
+    <div class="handle"></div>
+    <div class="body">
+      <p class="sheet-title">Add from a message</p>
+      <p class="muted">Copy the SMS or email text and paste it here.</p>
+      <textarea>Your OneCard bill of Rs 3,400 is due on 18 Dec.</textarea>
+      <div class="note"><b>Found</b><br>OneCard · ₹3,400 · due 18 Dec 2026</div>
+    </div>
+    <div class="foot"><button class="btn">Cancel</button><button class="btn fill">Review bill</button></div>
+  </div>
+</figure>
+
+<figure>
+  <figcaption><b>7 · Detection stopped</b><span>Replaces silent failure: the inbox says what is wrong and how to fix it.</span></figcaption>
+  <div class="phone">
+    <div class="bar">← Detected bills <button class="act">Paste SMS</button></div>
+    <div class="body">
+      <div class="health bad"><span>▲</span><div><b>Not receiving messages</b><small>Notification access is off</small></div><button class="btn small">Allow</button></div>
+      <div class="card"><b>If bills still don't appear</b>
+        <div class="list"><span>Battery: unrestricted<div class="muted">Xiaomi, Oppo, Vivo stop background apps</div></span><button class="btn small">Open</button></div>
+        <div class="list"><span>SMS notifications on<div class="muted">Muted chats can't be read</div></span><span>ⓘ</span></div>
+        <div class="list" style="border:0"><span>Missed one?<div class="muted">Paste its text instead</div></span><button class="btn small">Paste</button></div>
+      </div>
+    </div>
+  </div>
+</figure>
+
+</div>
+
+<h2>Also changing under the hood</h2>
+<div class="panel">
+<ul>
+  <li>The listener reconnects when Android drops it, and reads notifications already on screen when it reconnects.</li>
+  <li>The phone-side filter does only the keyword gate; all intent decisions move into one tested Dart reader.</li>
+  <li><b>"Learned formats" is removed.</b> One-tap choices replace it, and a stale learned phrase can no longer override a correct read.</li>
+  <li>Existing detected items, dues and Undo keep working. Nothing is added or marked paid without your confirmation.</li>
+</ul>
+</div>
+</div>
+
+<script>
+const root=document.documentElement;
+if(matchMedia('(prefers-color-scheme: dark)').matches)root.dataset.theme='dark';
+document.getElementById('theme').onclick=()=>root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';
+
+document.querySelectorAll('.opts[data-group] .opt').forEach(b=>b.onclick=()=>{
+  const g=b.parentElement;
+  if(b.hasAttribute('data-type')){
+    if(!g.parentElement.querySelector('input')){
+      const i=document.createElement('input');i.className='type';i.placeholder='₹ Amount';g.after(i);i.focus();
+    }
+    return;
+  }
+  g.querySelectorAll('.opt').forEach(o=>o.setAttribute('aria-pressed',o===b));
+  if(g.dataset.group==='date'){document.getElementById('add').disabled=false;document.getElementById('need').textContent='';}
+});
+document.querySelectorAll('[data-toast]').forEach(b=>b.addEventListener('click',()=>{
+  const phone=b.closest('.phone');let t=phone.querySelector('.toast');
+  if(!t){t=document.createElement('div');t.className='toast';phone.append(t);}
+  t.textContent=b.dataset.toast+' · Undo';t.style.display='block';
+  setTimeout(()=>t.style.display='none',2500);
+}));
+document.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{b.textContent='Moved to Check';b.disabled=true;});
+</script>
+</body>
+</html>

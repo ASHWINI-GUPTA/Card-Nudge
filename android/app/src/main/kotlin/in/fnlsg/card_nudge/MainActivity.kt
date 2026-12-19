@@ -55,6 +55,7 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 "peekBufferedNotifications" -> {
+                    CardNotificationListener.requestReconnect(this)
                     result.success(CardNotificationListener.peekBuffer(this))
                 }
                 "ackBufferedNotifications" -> {

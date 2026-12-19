@@ -44,7 +44,7 @@ class NotificationTapHandler {
     if (payload.startsWith(cardsPrefix)) {
       final cardId = payload.substring(cardsPrefix.length);
       if (cardId.isNotEmpty) {
-        _goToRoute('/cards/$cardId');
+        _goToRoute('/card_details/$cardId');
         return;
       }
     }
