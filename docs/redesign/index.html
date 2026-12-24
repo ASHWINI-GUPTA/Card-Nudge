@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Card Nudge — Redesign mockups v2 (thumb-first)</title>
+<title>Card Nudge — Redesign mockups v2 (thumb-first · Android)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tokens.css">
@@ -37,12 +37,13 @@ body{font-family:var(--f);background:#000}
 .grid .cell>span{font:500 13px var(--fd)}
 .stage.all{grid-template-columns:1fr}.stage.all .rail,.stage.all .notes{display:none}
 /* ---------- phone ---------- */
-.phone{width:390px;height:844px;border-radius:48px;position:relative;overflow:hidden;background:var(--bg);color:var(--tx);box-shadow:0 0 0 10px #000,0 0 0 11px #2a2a2e,0 40px 80px rgba(0,0,0,.45);font-family:var(--f);flex:none}
+.phone{width:412px;height:892px;border-radius:38px;position:relative;overflow:hidden;background:var(--bg);color:var(--tx);box-shadow:0 0 0 8px #1b1c1e,0 0 0 9px #3a3c40,0 40px 80px rgba(0,0,0,.45);font-family:var(--f);flex:none}
 .stage.all .phone{zoom:.62}
 @media (max-height:960px){.stage:not(.all) .phone{zoom:.8}}
 @media (max-height:780px){.stage:not(.all) .phone{zoom:.66}}
-.status{position:absolute;top:0;left:0;right:0;height:52px;background:linear-gradient(var(--bg) 62%,transparent);display:flex;justify-content:space-between;align-items:flex-end;padding:0 28px 6px;font:500 14px var(--f);z-index:30;pointer-events:none}
-.island{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:104px;height:30px;background:#000;border-radius:20px;z-index:31}
+.status{position:absolute;top:0;left:0;right:0;height:52px;background:linear-gradient(var(--bg) 62%,transparent);display:flex;justify-content:space-between;align-items:center;padding:6px 22px 0;font:500 14px var(--f);z-index:30;pointer-events:none}
+.island{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:14px;height:14px;background:#000;border-radius:50%;box-shadow:0 0 0 2px #15161a;z-index:31}
+.gbar{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:108px;height:4px;border-radius:4px;background:var(--tx);opacity:.55;z-index:40;pointer-events:none}
 .view{position:absolute;inset:0}
 .scroll{position:absolute;inset:0;overflow-y:auto;padding:56px 16px 130px;scrollbar-width:none}
 .scroll::-webkit-scrollbar{display:none}
@@ -626,6 +627,25 @@ input[type=range]::-webkit-slider-thumb{width:20px;height:20px;border:0;backgrou
 .emx .cchips .opt.on{background:var(--md-secondary-container);border-color:transparent;color:var(--md-on-secondary-container)}
 .emx .cchips .opt.on .mu{color:inherit;opacity:.7}
 .statusmask{position:absolute;left:0;right:0;top:0;height:56px;background:var(--bg);z-index:29;pointer-events:none}
+/* ---- card face v4: origami crane, EMV chip, contactless waves ---- */
+.ccard::after{display:none}
+.ccard.flat{background:var(--c1)}
+.ccard.flat::before{background:linear-gradient(115deg,rgba(255,255,255,.08),rgba(255,255,255,0) 40%)!important}
+.crane{position:absolute;right:18px;top:18px;width:128px;height:92px;pointer-events:none}
+.crane polygon{fill:#fff;stroke:#fff;stroke-opacity:.07;stroke-width:.6}
+.fan .ccard:nth-child(-n+2) .crane,.afan .crane{display:none}
+.ccard .chip{width:42px;height:32px;border-radius:6px}
+.ccard .chip::before,.ccard .chip::after{display:none}
+.ccard.silver .chip{background:linear-gradient(135deg,#f1f2f4,#a9adb3 55%,#dadce0)!important;box-shadow:none}
+.chipsvg{display:block;width:100%;height:100%;fill:none;stroke:rgba(107,74,12,.75);stroke-width:1}
+.silver .chipsvg{stroke:rgba(74,77,82,.75)}
+.waves{width:20px;height:26px;margin-left:4px;fill:none;stroke:#fff;stroke-opacity:.85;stroke-width:2.2;stroke-linecap:round}
+.ccard .cc-numrow{align-items:center}.ccard .cc-numrow .net{margin-left:auto;height:18px}
+.fan .cc-numrow .net,.afan .cc-numrow .net{display:none}
+.suggest{margin:-6px 0 12px;border-radius:16px;overflow:hidden;background:var(--s2,#292a2d)}
+.suggest button{display:flex;gap:12px;align-items:center;width:100%;padding:10px 14px;text-align:left;color:inherit;background:none;border:0}
+.suggest i{width:40px;height:26px;border-radius:5px;flex:none}
+.suggest small{display:block;opacity:.65;font-size:12px}
 </style>
 
 </head>
@@ -689,24 +709,31 @@ const CARDS=[
  {id:'hdfc',bank:'HDFC Bank',name:'Millennia',last4:'1122',net:'mc',c1:'#1D5BD6',c2:'#0A1633',k:'#4C8DFF',limit:150000,used:50000,due:48320,d:7,date:'24 Dec',bill:'4 Dec',status:'soon'},
  {id:'sbi',bank:'SBI Card',name:'SimplyCLICK',last4:'2345',net:'mc',c1:'#1496E8',c2:'#0A2C5E',k:'#38BDF8',limit:100000,used:30000,due:28900,d:11,date:'28 Dec',bill:'8 Dec',status:'ok'},
  {id:'yes',bank:'YES Bank',name:'Prosperity Edge',last4:'2233',net:'amex',c1:'#5B3FD6',c2:'#14103A',k:'#A78BFA',limit:70000,used:50000,due:41000,d:14,date:'31 Dec',bill:'11 Dec',status:'ok'},
- {id:'icici',bank:'ICICI Bank',name:'Amazon Pay',last4:'9012',net:'rupay',c1:'#F26A21',c2:'#4A1A06',k:'#FF8A3D',limit:70000,used:9000,due:6240,d:17,date:'3 Jan',bill:'14 Dec',status:'ok'}];
+ {id:'icici',bank:'ICICI Bank',name:'Amazon Pay',last4:'9012',net:'visa',flat:1,silver:1,c1:'#0B0B0D',c2:'#0B0B0D',k:'#FF8A3D',limit:70000,used:9000,due:6240,d:17,date:'3 Jan',bill:'14 Dec',status:'ok'}];
 const byId=id=>CARDS.find(c=>c.id===id);
 const pillText=c=>c.d<0?`Overdue ${-c.d}d`:c.d===0?'Today':`${c.d} days`;
 const NETF={visa:'VISA',mc:'MASTERCARD',rupay:'RUPAY',amex:'AMEX'};
 const net=n=>`<img class="net net-${n}" src="assets/networks/${NETF[n]}.svg" alt="">`;
 const LOGO={hsbc:'HSBC',axis:'AXIS',hdfc:'HDFC',sbi:'SBI',yes:'YES',icici:'ICICI'};
 const blogo=f=>`<img class="blogo" src="assets/banks/${f}.svg" alt="">`;
-const ccard=(c,extra='')=>`<div class="ccard" data-id="${c.id}" style="--c1:${c.c1};--c2:${c.c2}" ${extra}>
+const CHIP='<svg class="chipsvg" viewBox="0 0 42 32" aria-hidden="true"><rect x="13.9" y="6.4" width="14.2" height="19.2" rx="5"/><path d="M21 0v6.4M21 25.6V32M0 11.5h13.9M28.1 11.5H42M0 20.5h13.9M28.1 20.5H42"/></svg>';
+const WAVES='<svg class="waves" viewBox="0 0 20 26" aria-hidden="true"><path d="M2.5 8.4a8 8 0 0 1 0 9.2M6.6 5.5a13 13 0 0 1 0 15M10.6 2.5a18 18 0 0 1 0 21M14.7 0a23 23 0 0 1 0 26"/></svg>';
+const ART=[[[0.045,'44,47 60,47 70,2'],[0.07,'70,2 60,47 66,34'],[0.06,'58,47 99,14 52,58'],[0.035,'52,58 99,14 46,64'],[0.075,'38,47 10,17 44,59'],[0.04,'10,17 48,62 44,59'],[0.09,'10,17 17,21 0,30'],[0.09,'32,47 24,4 50,47'],[0.055,'24,4 64,47 50,47'],[0.035,'32,47 50,47 48,70'],[0.065,'50,47 64,47 48,70']],[[0.045,'50,4 22,44 50,44'],[0.08,'50,4 50,44 78,44'],[0.07,'2,36 22,44 30,66'],[0.035,'22,44 50,44 30,66'],[0.055,'50,44 30,66 70,66'],[0.04,'50,44 70,66 78,44'],[0.075,'98,36 78,44 70,66']],[[0.08,'2,34 98,4 40,44'],[0.045,'40,44 98,4 62,68'],[0.03,'40,44 46,62 98,4'],[0.065,'40,44 46,62 30,54']],[[0.075,'50,34 6,4 18,36'],[0.04,'50,34 18,36 6,4'],[0.055,'50,34 18,36 12,66'],[0.035,'50,34 12,66 42,58'],[0.05,'50,34 94,4 82,36'],[0.08,'50,34 82,36 88,66'],[0.04,'50,34 88,66 58,58'],[0.09,'48,18 52,18 50,56']],[[0.075,'12,4 38,22 16,36'],[0.045,'88,4 62,22 84,36'],[0.055,'16,36 38,22 50,40'],[0.035,'84,36 62,22 50,40'],[0.065,'38,22 62,22 50,40'],[0.085,'16,36 50,40 50,68'],[0.045,'84,36 50,40 50,68']],[[0.07,'6,36 40,10 46,36'],[0.04,'6,36 46,36 40,62'],[0.055,'40,10 72,36 46,36'],[0.08,'40,62 46,36 72,36'],[0.06,'72,36 96,14 86,36'],[0.035,'72,36 86,36 96,58'],[0.09,'18,32 24,28 24,36']]];
+const cardSeed=(name,last4)=>[...`${name.trim().toLowerCase()}|${last4}`].reduce((h,ch)=>(h*31+ch.charCodeAt(0))%100003,7);
+const artIndex=(name,last4)=>cardSeed(name,last4)%ART.length;
+const origami=(name,last4)=>`<svg class="crane" viewBox="0 0 100 72" aria-hidden="true">${ART[artIndex(name,last4)].map(([o,p])=>`<polygon points="${p}" fill-opacity="${o}"/>`).join('')}</svg>`;
+const ccard=(c,extra='')=>`<div class="ccard${c.flat?' flat':''}${c.silver?' silver':''}" data-id="${c.id}" style="--c1:${c.c1};--c2:${c.c2}" ${extra}>
   <div class="cc-top"><div class="cc-id">${blogo(LOGO[c.id])}<div><div class="cc-bank">${c.bank}</div><div class="cc-name">${c.name}</div></div></div><span class="cc-pill ${c.status}">${pillText(c)}</span></div>
-  <div class="cc-mid"><span class="chip"></span><span class="nfc">${I('nfc',20)}</span>${net(c.net)}</div>
-  <div class="cc-numrow"><span>••••</span><span>••••</span><span>••••</span><span class="l4">${c.last4}</span></div>
+  ${origami(c.name,c.last4)}
+  <div class="cc-mid"><span class="chip">${CHIP}</span>${WAVES}</div>
+  <div class="cc-numrow"><span>••••</span><span>••••</span><span>••••</span><span class="l4">${c.last4}</span>${net(c.net)}</div>
   <div class="cc-meta"><span><small>Card holder</small>ASHWINI GUPTA</span><span><small>Valid thru</small>${({hsbc:'08/29',axis:'03/28',hdfc:'11/30',sbi:'06/29',yes:'01/28',icici:'09/30'})[c.id]||'12/29'}</span></div>
   <div class="cc-strip"><div><small>Statement</small><b>${c.bill}</b></div><div class="hot"><small>Due</small><b>${c.date}</b></div><div class="r"><small>Amount due</small><b>${inr(c.due)}</b></div><div class="cc-prog"><i style="width:${cycleProg(c)}%"></i><em style="left:${cycleProg(c)}%;right:auto;margin-left:-5px"></em></div></div></div>`;
 const totalDue=CARDS.reduce((s,c)=>s+c.due,0), totalLimit=CARDS.reduce((s,c)=>s+c.limit,0);
 const utilPct=Math.round(totalDue/totalLimit*100);
 
 /* ============ shared chrome ============ */
-const status=()=>`<div class="island"></div><div class="status"><span>9:41</span><span style="display:flex;gap:6px;align-items:center;font-size:11px">●●●● 5G ▮</span></div>`;
+const status=()=>`<div class="island"></div><div class="status"><span>9:30</span><span style="display:flex;gap:5px;align-items:center"><svg width="16" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20 .6 8.4a16 16 0 0 1 22.8 0z" opacity="1"/></svg><svg width="16" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M2 22 22 2v20z"/></svg><svg width="16" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="2" width="12" height="20" rx="2.5"/></svg></span></div>`;
 const nav=on=>`<nav class="mnav">${[['dash','home','Dashboard'],['wallet','card','Cards'],['dues','cal','Dues'],['settings','sliders','Settings']].map(([id,ic,l])=>`<button data-go="${id}" class="${on===id?'on':''}"><span class="ind">${I(ic,24)}${id==='dues'?'<em class="mb">6</em>':''}</span><span class="lb">${l}</span></button>`).join('')}</nav>
  ${on!=='settings'?`<button class="fab" data-open="quick" aria-label="Add">${I('plus',24)}</button>`:''}
  <div class="scrim" data-close></div>
@@ -858,7 +885,7 @@ S.dues={n:'Dues (upcoming + paid)',g:'Main',tab:'dues',render:()=>{
   <p class="mu" style="text-align:center;font-size:12px;margin-top:20px">Tap a due to log a payment</p></div>
  <div id="tab-paid" style="display:none">
   <div class="surf" style="padding:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--ok) 22%,var(--s1)),var(--s1))"><div class="eyebrow">Paid since November</div><div class="hero-n" style="font-size:40px;margin:4px 0 10px"><small style="font-size:22px">₹</small>${paidTotal.toLocaleString('en-IN')}</div><div class="row" style="gap:8px"><span class="pill ok">${I('check',12)} 5 of 6 on time</span><span class="pill">avg 2 days early</span></div></div>
-  ${PAID.map(([m,rows])=>`<div class="group"><h4>${m}</h4><div class="ln"></div><span class="mu" style="font-size:12px">${inr(rows.reduce((a,r)=>a+r[1],0))}</span></div>`+rows.map(([id,amt,note,late])=>{const c=byId(id);return `<div class="due" data-toast="Undo? Hold to mark unpaid"><div class="mini" style="--c1:${c.c1};--c2:${c.c2}"></div><div class="grow"><div class="t1">${c.bank.split(' ')[0]} ${c.name}</div><div class="t2">${note}</div></div><div style="text-align:right"><div class="amt">${inr(amt)}</div><span class="pill ${late?'warn':'ok'}" style="margin-top:4px">${late?late+'d late':'On time'}</span></div></div>`}).join('')).join('')}
+  ${PAID.map(([m,rows])=>`<div class="group"><h4>${m} 2026</h4><div class="ln"></div><span class="mu" style="font-size:12px">${inr(rows.reduce((a,r)=>a+r[1],0))}</span></div>`+rows.map(([id,amt,note,late])=>{const c=byId(id);return `<div class="due" data-toast="Undo? Hold to mark unpaid"><div class="mini" style="--c1:${c.c1};--c2:${c.c2}"></div><div class="grow"><div class="t1">${c.bank.split(' ')[0]} ${c.name}</div><div class="t2">${note}</div></div><div style="text-align:right"><div class="amt">${inr(amt)}</div><span class="pill ${late?'warn':'ok'}" style="margin-top:4px">${late?late+'d late':'On time'}</span></div></div>`}).join('')).join('')}
   <p class="mu" style="text-align:center;font-size:12px;margin-top:20px">Paid dues stay here as your payment history</p></div>
  </div>`+nav('dues')+paySheet(CARDS[0])},
  init(p){const up=p.querySelector('#tab-up'),pd=p.querySelector('#tab-paid');p.querySelectorAll('#dseg button').forEach(b=>b.addEventListener('click',()=>{const paid=b.dataset.tab==='paid';up.style.display=paid?'none':'';pd.style.display=paid?'':'none';p.querySelector('.scroll').scrollTop=0}))}};
@@ -886,15 +913,15 @@ S.bills={n:'Detected bills (SMS)',g:'Cards',render:()=>`<div class="scroll nonav
 /* ---- Spend analysis ---- */
 S.spend={n:'Spend analysis',g:'More',render:()=>{
  const sh=[['hdfc',38],['sbi',21],['hsbc',17],['axis',9],['yes',9],['icici',6]];let acc=0;const stops=sh.map(([id,v])=>{const s=`${byId(id).k} ${acc}% ${acc+v}%`;acc+=v;return s}).join(',');
- const tot=1240000;
+ const tot=1240000,name=c=>`${c.bank.split(' ')[0]} ${c.name}`,tile=(v,l)=>`<div style="flex:1;border-radius:12px;padding:10px 12px;background:rgba(0,0,0,.18)"><b class="amt" style="font-size:15px">${v}</b><div class="t2" style="font-size:11px">${l}</div></div>`;
  return `<div class="scroll nonav">${back('Spend analysis')}
  <div class="seg" data-seg style="margin-bottom:18px"><button>2025</button><button class="on">2026</button></div>
- <div class="row" style="gap:20px;align-items:center"><div style="position:relative;width:170px;height:170px;flex:none"><div style="position:absolute;inset:0;border-radius:50%;background:conic-gradient(${stops});-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 22px),#000 calc(100% - 21px));mask:radial-gradient(farthest-side,transparent calc(100% - 22px),#000 calc(100% - 21px))"></div><div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center"><div class="eyebrow">Total</div><div class="amt" style="font-size:19px">${inr(tot)}</div></div></div>
-  <div class="grow"><div class="eyebrow">Avg / month</div><div class="amt" style="font-size:22px;margin:4px 0 12px">${inr(tot/12)}</div><span class="pill ok">↓ 6% vs 2025</span></div></div>
- <div class="surf" style="padding:16px 18px;margin-top:20px"><div class="eyebrow">By month</div><div class="bars" style="gap:5px;height:120px">${[62,70,88,74,81,96,90,104,110,86,112,134].map((v,i)=>`<div class="${i===11?'cur':''}"><i style="height:${v/134*86}px"></i><span style="font-size:9px">${'JFMAMJJASOND'[i]}</span></div>`).join('')}</div></div>
- <div class="sec"><h3>By card</h3></div>
- <div class="surf" style="padding:6px 16px">${sh.map(([id,v])=>{const c=byId(id);return `<div class="hist" style="padding:14px 0"><div class="mini" style="--c1:${c.c1};--c2:${c.c2}"></div><div class="grow"><div class="row"><div class="t1 grow">${c.bank.split(' ')[0]} ${c.name}</div><span class="amt">${inr(tot*v/100)}</span></div><div class="bar" style="margin-top:8px;height:6px"><i style="width:${v*2.2}%;background:${c.k}"></i></div></div></div>`}).join('')}</div>
- <div class="banner" style="margin-top:16px"><span class="spark">${I('star',20)}</span><div class="grow"><div class="t1">HDFC Millennia is your workhorse</div><div class="t2">38% of spend — keep it under 30% utilization</div></div></div>
+ <div class="surf" style="padding:18px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 24%,var(--s1,#1f1f23)),var(--s1,#1f1f23) 70%)"><div class="row"><div class="t2 grow">Spent in 2026</div><span class="pill ok">▼ 6% vs 2025</span></div>
+  <div class="hero-n" style="font-size:40px;margin:2px 0 14px"><small style="font-size:22px">₹</small>${tot.toLocaleString('en-IN')}</div>
+  <div class="row" style="gap:8px">${tile(inr(tot/12),'Monthly avg')}${tile('12 of 12','Active months')}${tile(6,'Cards')}</div></div>
+ <div class="surf" style="padding:16px 18px;margin-top:16px"><div class="t1">Monthly trend</div><div class="bars" style="gap:5px;height:120px">${[62,70,88,74,81,96,90,104,110,86,112,134].map((v,i)=>`<div class="${i===11?'cur':''}"><i style="height:${v/134*86}px"></i><span style="font-size:9px">${'JFMAMJJASOND'[i]}</span></div>`).join('')}</div></div>
+ <div class="surf" style="padding:16px 18px;margin-top:16px"><div class="t1">Spend by card</div><div style="position:relative;width:170px;height:170px;margin:14px auto"><div style="position:absolute;inset:0;border-radius:50%;background:conic-gradient(${stops});-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 26px),#000 calc(100% - 25px));mask:radial-gradient(farthest-side,transparent calc(100% - 26px),#000 calc(100% - 25px))"></div><div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center"><div class="t2">Total</div><div class="amt" style="font-size:17px">${inr(tot)}</div></div></div>
+  ${sh.map(([id,v])=>{const c=byId(id);return `<div class="row" style="gap:10px;padding:7px 0">${blogo(LOGO[id])}<span style="width:10px;height:10px;border-radius:50%;background:${c.k}"></span><div class="t1 grow">${name(c)}</div><span class="amt">${inr(tot*v/100)}</span><span class="t2" style="width:34px;text-align:right">${v}%</span></div>`}).join('')}</div>
  </div>`}};
 
 /* ---- EMI ---- */
@@ -970,6 +997,11 @@ S.addcard={n:'Add / edit card',g:'Cards',render:p=>{const edit=p.dataset.mode===
   const COL=[['#E11D48','#3A0613'],['#0EA5E9','#06293B'],['#16A34A','#052E16'],['#9333EA','#2E1065'],['#F59E0B','#451A03'],['#475569','#0F172A']];
   $('cb-use').addEventListener('click',()=>{const n=$('cb-name').value.trim()||'My bank';pick([n,n.slice(0,2).toUpperCase(),COL[sw][0],COL[sw][1],true])});
   $('in-name').addEventListener('input',e=>$('pn').textContent=e.target.value||'Card name');
+  {const inp=$('in-name'),box=document.createElement('div');box.className='suggest';box.hidden=true;inp.closest('.field').after(box);
+   const KNOWN=[['Amazon Pay','ICICI · Visa','#0B0B0D'],['Coral','ICICI · Visa','#B4453A'],['Millennia','HDFC · Visa','#1B2A6B'],['Regalia Gold','HDFC · Visa','#8A6A24'],['Cashback','SBI · Visa','#0B5D7A'],['Flipkart','AXIS · MasterCard','#1F3F99']];
+   const show=()=>{const q=inp.value.toLowerCase(),m=KNOWN.filter(k=>k[0].toLowerCase().includes(q)&&k[0].toLowerCase()!==q).slice(0,3);box.hidden=!m.length;box.innerHTML=m.map(k=>`<button type="button" data-n="${k[0]}"><i style="background:${k[2]}"></i><span>${k[0]}<small>${k[1]}</small></span></button>`).join('')};
+   inp.addEventListener('focus',show);inp.addEventListener('input',show);
+   box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;inp.value=b.dataset.n;$('pn').textContent=b.dataset.n;box.hidden=true})}
   $('in-l4').addEventListener('input',e=>$('pl').textContent='•••• '+e.target.value.padEnd(4,'•'));
   p.querySelectorAll('[data-net]').forEach(b=>b.addEventListener('click',()=>$('pnet').innerHTML=net(b.dataset.net)));
   const c=p.dataset.mode==='edit'?byId(p.dataset.card||'hdfc'):null;if(c){const w=c.bank.split(' ')[0],i=BANKS.findIndex(b=>b[0].startsWith(w)||b[1]===w);if(i>=0)$('bmono').innerHTML=mono(BANKS[i])}}};
@@ -1044,7 +1076,7 @@ S.dues={n:'Dues (upcoming + paid)',g:'Main',tab:'dues',render:()=>{
   <p class="tinyp" style="text-align:center;margin-top:18px">Swipe right to log a payment · swipe left to edit</p></div>
  <div id="tab-paid" style="display:none">
   <div class="surf" style="padding:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--ok) 22%,var(--s1)),var(--s1))"><div class="eyebrow">Paid since November</div><div class="hero-n" style="font-size:40px;margin:4px 0 10px"><small style="font-size:22px">₹</small>${paidTotal.toLocaleString('en-IN')}</div><div class="row" style="gap:8px"><span class="pill ok">${I('check',12)} 5 of 6 on time</span><span class="pill">avg 2 days early</span></div></div>
-  ${PAID.map(([m,rows])=>`<div class="group"><h4>${m}</h4><div class="ln"></div><span class="mu" style="font-size:12px">${inr(rows.reduce((a,r)=>a+r[1],0))}</span></div>`+rows.map(([id,amt,note,late])=>{const c=byId(id);return `<div class="due" data-toast="Marked unpaid · Undo"><div class="mini" style="--c1:${c.c1};--c2:${c.c2}"></div><div class="grow"><div class="t1">${c.bank.split(' ')[0]} ${c.name}</div><div class="t2">${note}</div></div><div style="text-align:right"><div class="amt">${inr(amt)}</div><span class="pill ${late?'warn':'ok'}" style="margin-top:4px">${late?late+'d late':'On time'}</span></div></div>`}).join('')).join('')}
+  ${PAID.map(([m,rows])=>`<div class="group"><h4>${m} 2026</h4><div class="ln"></div><span class="mu" style="font-size:12px">${inr(rows.reduce((a,r)=>a+r[1],0))}</span></div>`+rows.map(([id,amt,note,late])=>{const c=byId(id);return `<div class="due" data-toast="Marked unpaid · Undo"><div class="mini" style="--c1:${c.c1};--c2:${c.c2}"></div><div class="grow"><div class="t1">${c.bank.split(' ')[0]} ${c.name}</div><div class="t2">${note}</div></div><div style="text-align:right"><div class="amt">${inr(amt)}</div><span class="pill ${late?'warn':'ok'}" style="margin-top:4px">${late?late+'d late':'On time'}</span></div></div>`}).join('')).join('')}
   <p class="tinyp" style="text-align:center;margin-top:18px">Tap a paid due to undo it</p></div>
  <div class="dock"><div class="seg" data-seg id="dseg"><button class="on" data-tab="up">Upcoming · 6</button><button data-tab="paid">Paid · 6</button></div></div></div>`+nav('dues')+paySheet(CARDS[0])},
  init(p){const up=p.querySelector('#tab-up'),pd=p.querySelector('#tab-paid');p.querySelectorAll('#dseg button').forEach(b=>b.addEventListener('click',()=>{const paid=b.dataset.tab==='paid';up.style.display=paid?'none':'';pd.style.display=paid?'':'none';p.querySelector('.scroll').scrollTop=0}));swipeInit(p)}};
@@ -1106,7 +1138,7 @@ S.skipped={n:'Skipped messages',g:'Cards',render:()=>`<div class="scroll nonav">
  ${[['Swiggy order ₹482 on HDFC ••1122','Spend','6 days left'],['Cashback ₹120 credited to SBI ••2345','Refund','5 days left'],['Get 10% off at Myntra with Axis Card','Offer','3 days left'],['OTP 482910 for ₹3,200 payment','Skipped','1 day left']].map(([t,k,d])=>`<div class="msg"><div class="row"><div class="grow"><div class="t1" style="font-weight:500">${t}</div><div class="t2">${k} · ${d}</div></div><button class="btn ghost sm" data-toast="Restored to your inbox">Restore</button></div></div>`).join('')}</div><div class="toast" id="toast"></div>`};
 
 /* ---- Lock-screen notifications ---- */
-S.notif={n:'Notifications',g:'Mobile',render:()=>`<div class="scroll nonav lock" style="padding-top:60px"><div style="text-align:center;margin-bottom:26px"><div style="font:300 64px/1 var(--fd)">9:41</div><div style="opacity:.7;font-size:14px;margin-top:6px">Friday, 18 December</div></div>
+S.notif={n:'Notifications',g:'Mobile',render:()=>`<div class="scroll nonav lock" style="padding-top:60px"><div style="text-align:center;margin-bottom:26px"><div style="font:300 64px/1 var(--fd)">9:30</div><div style="opacity:.7;font-size:14px;margin-top:6px">Friday, 18 December</div></div>
  <div class="nt"><div class="h"><img src="assets/app_icon.png" width="16" height="16" alt=""> Card Nudge · Bill found</div><div class="b">HDFC Millennia · ₹48,320</div><div class="s">Due 24 Dec · read from your SMS</div><div class="acts"><button class="p" data-toast="Added to dues">Add to dues</button><button data-toast="Review opened">Edit</button></div></div>
  <div class="nt"><div class="h"><img src="assets/app_icon.png" width="16" height="16" alt=""> Card Nudge · Due in 3 days</div><div class="b">Axis Flipkart · ₹12,450</div><div class="s">Due 20 Dec · tap to log a payment</div><div class="acts"><button class="p" data-toast="Payment logged">Mark paid</button><button data-toast="Reminder snoozed">Remind tomorrow</button></div></div>
  <div class="nt"><div class="h"><img src="assets/app_icon.png" width="16" height="16" alt=""> Card Nudge · Daily insight</div><div class="b">You owe ₹2,31,000 this cycle</div><div class="s">HSBC is 2 days overdue — pay ₹94,200 first.</div></div></div><div class="toast" id="toast"></div>`};
@@ -1250,9 +1282,9 @@ S.dues={n:'Dues (upcoming + paid)',g:'Main',tab:'dues',render:()=>{
  const grp=(t,cs)=>grpH(t,cs)+cs.map(dueRow3).join('');
  const O=g(['hsbc']),Wk=g(['axis','hdfc']),L=g(['sbi','yes','icici']),T=sum(O)+sum(Wk)+sum(L);
  const paidTotal=PAIDX.reduce((a,m)=>a+m[1].reduce((x,r)=>x+r[1],0),0),all=PAIDX.flatMap(m=>m[1]),late=all.filter(r=>r[5]).length;
- const paid=`<div class="psum"><div class="eyebrow">Settled in Nov – Dec</div><div class="big"><small>₹</small>${paidTotal.toLocaleString('en-IN')}</div>
+ const paid=`<div class="psum"><div class="eyebrow">Settled in Nov 2026 – Dec 2026</div><div class="big"><small>₹</small>${paidTotal.toLocaleString('en-IN')}</div>
   <div class="stats"><div><b>${all.length}</b><small>payments</small></div><div class="g"><b>${Math.round((all.length-late)/all.length*100)}%</b><small>on time</small></div><div><b>${late}</b><small>late</small></div></div></div>`+
-  PAIDX.map(([m,rows])=>`<div class="pm"><h4>${m}</h4><span>${rows.length} payments · ${inr(rows.reduce((a,r)=>a+r[1],0))}</span></div><div class="pgrp">${rows.map(([id,amt,d,mo,via,lt])=>{const c=byId(id);return `<div class="prow" data-open="ph-${id}"><div class="pdate"><b>${d}</b><small>${mo}</small></div>${blogo(LOGO[id])}<div class="grow"><div class="t1">${c.name}</div><div class="t2">${c.bank.split(' ')[0]} ••${c.last4} · ${via}</div></div><div class="r"><div class="amt">${inr(amt)}</div><span class="ontime ${lt?'late':''}">${lt?lt+' days late':I('check',12)+' On time'}</span></div></div>`}).join('')}</div>`).join('')+
+  PAIDX.map(([m,rows])=>`<div class="pm"><h4>${m} 2026</h4><span>${rows.length} payments · ${inr(rows.reduce((a,r)=>a+r[1],0))}</span></div><div class="pgrp">${rows.map(([id,amt,d,mo,via,lt])=>{const c=byId(id);return `<div class="prow" data-open="ph-${id}"><div class="pdate"><b>${d}</b><small>${mo}</small></div>${blogo(LOGO[id])}<div class="grow"><div class="t1">${c.name}</div><div class="t2">${c.bank.split(' ')[0]} ••${c.last4} · ${via}</div></div><div class="r"><div class="amt">${inr(amt)}</div><span class="ontime ${lt?'late':''}">${lt?lt+' days late':I('check',12)+' On time'}</span></div></div>`}).join('')}</div>`).join('')+
   `<p class="tinyp" style="text-align:center;margin-top:18px">Tap a payment for details or to mark it unpaid</p>`;
  const sheets=PAIDX.flatMap(m=>m[1]).map(([id,amt,d,mo,via,lt])=>phSheet(byId(id),amt,d,mo,via,lt)).join('');
  return `<div class="scroll">
@@ -1409,7 +1441,7 @@ S.emi={n:'EMI calculator',g:'More',render:()=>{
 const ORDER=['auth','empty','dash','wallet','dues','card','benefits','addcard','archived','bills','skipped','notif','settings','spend','emi'];
 function mount(p,id,push=true){const s=S[id];p._h=p._h||[];if(push&&p.dataset.screen)p._h.push(p.dataset.screen);p.dataset.screen=id;
  p.querySelector('.view').innerHTML=s.render(p);s.init&&s.init(p)}
-function phone(id,card){const p=document.createElement('div');p.className='phone';p.innerHTML='<div class="view"></div>'+status();if(card)p.dataset.card=card;mount(p,id,false);return p}
+function phone(id,card){const p=document.createElement('div');p.className='phone';p.innerHTML='<div class="view"></div>'+status()+'<div class="gbar"></div>';if(card)p.dataset.card=card;mount(p,id,false);return p}
 let cur='dash';
 function renderMain(){const main=document.getElementById('main');main.innerHTML='';
  if(document.getElementById('stage').classList.contains('all')){const g=document.createElement('div');g.className='grid';

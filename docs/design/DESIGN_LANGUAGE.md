@@ -104,12 +104,20 @@ Always pair colour with a word or icon ("Overdue 2d"), never colour alone.
 
 ### Card face colours (the only unthemed colours)
 A credit card looks like its bank in both light and dark.
-- Gradient 135°, from the bank colour (`BankModel.colorHex`) to the same colour mixed 75% with black.
+- Gradient 135°, from the card's colour to the same colour mixed 75% with black. The card's colour comes from `lib/constants/popular_cards.dart` when the bank and name match a known card, otherwise `BankModel.colorHex`.
+- Matte black cards (Amazon Pay, Infinia, Diners Black, Magnus) are solid, without the gradient.
+- **Chip:** 42 × 32, radius 6, with EMV contact pads. Gold by default, silver on the matte black cards.
+- **Contactless:** four open waves beside the chip, never an icon in a circle.
+- **Fine lines:** 1dp rings every 7dp, 5% white, centred at 85% across and 120% down, on every face.
+- **Decoration:** one faint origami figure, upper right, facets 3-9% white: crane, boat, plane, butterfly, fox or fish. It is picked from the card name and last four digits, so it looks random but never changes for that card. No large ring or circle shapes.
+- **Layout:** bank logo and name top left, status pill top right, chip mid-card, masked number bottom left, network bottom right, billing strip below.
+- Faces are at most 420dp wide; wider screens centre them.
+- Colours are approximations of real cards. Do not copy bank or co-brand artwork.
 - Per-bank values are in `tokens.json` under `cardFace.banks`.
 - Text on the card face is always white.
 
 ### Chart colours
-`#4C8DFF #FF4D8D #38BDF8 #FF8A3D #FF5C50 #A78BFA #34D399 #FBBF24`. A card keeps the same chart colour everywhere (due-share bar, date ribbon, donut).
+`#4C8DFF #FF4D8D #38BDF8 #FF8A3D #FF5C50 #A78BFA #34D399 #FBBF24`. A card keeps the same chart colour everywhere (due-share bar, date ribbon, donut), including when a filter hides other cards. In legends and lists, identify the card with its **bank logo** (`CardBankLogo`) beside the chart colour, not a drawn thumbnail.
 
 ## 4. Typography
 
@@ -214,9 +222,10 @@ Brand imagery: `assets/icons/icon.png` (app), `assets/bank_icons/*.svg` (21 bank
 
 - **Dashboard** (informative). Greeting row; hero "You owe" amount with a share bar split by card; wallet fan; "Needs a nudge" horizontal cards (overdue, bills found in SMS, high usage); a three-week date ribbon with the amount on each due date; health bento (utilization gauge, available credit, spend change); four-month bars; tools.
 - **Cards (wallet).** A snapping carousel (`PageView`, viewport fraction about 0.8) of full cards. Below, the details of the centred card: next payment with *Log payment*, utilization ring, available credit, billing cycle bar. Filters as chips above.
-- **Dues.** Two tabs as a segmented button: *Upcoming* (grouped Overdue / This week / Later, each with a total) and *Paid* (summary, then months with date, method and On time / late tag). Bills found in messages appear as a banner above Upcoming.
+- **Dues.** Two tabs as a segmented button: *Upcoming* (grouped Overdue / This week / Later, each with a total) and *Paid* (summary, then months, **labelled with their year**, with date, method and On time / late tag). Bills found in messages appear as a banner above Upcoming.
+- **Spend analysis.** Year chips; a summary card like the Paid summary (total, change vs last year, monthly average, active months, cards); four insight tiles; monthly trend (bar or line); spend by card (donut and list with bank logos); card by card. Sections are `surfaceContainer`, no borders.
 - **Card details.** Card, next payment, billing-cycle timeline, limit and utilization, perks, history.
-- **Add / edit card.** One form, two modes. Numbered steps: 1 Bank and card, 2 Billing cycle, 3 Preferences. Bank is a searchable sheet (popular grid, A-Z list, add-your-own). Billing uses steppers and states the result ("Bill on the 4th, pay by the 24th"). Live card preview on top.
+- **Add / edit card.** One form, two modes. Numbered steps: 1 Bank and card, 2 Billing cycle, 3 Preferences. Bank is a searchable sheet (popular grid, A-Z list, add-your-own). Billing uses steppers and states the result ("Bill on the 4th, pay by the 24th"). Live card preview on top. The card name field suggests popular cards and fills the network.
 - **Bill inbox.** Original message with the matched amount, card and date highlighted, a match score, and Add / Edit / Skip.
 - **Sign-in.** App icon, one due ring as the hero, short headline, Google as the main action, demo as a text button.
 - **Empty and celebration states.** One illustration (`AppGraphicWidget`), one sentence, one action.
