@@ -68,7 +68,7 @@ class PaymentModel extends HiveObject {
        createdAt = (createdAt ?? DateTime.now()).toUtc(),
        updatedAt = (updatedAt ?? DateTime.now()).toUtc(),
        statementAmount = statementAmount ?? dueAmount,
-       paymentDate = paymentDate?.toUtc();
+       paymentDate = paymentDate?.toLocal();
 
   PaymentModel copyWith({
     String? cardId,
@@ -86,7 +86,7 @@ class PaymentModel extends HiveObject {
       id: id,
       cardId: cardId ?? this.cardId,
       dueAmount: dueAmount ?? this.dueAmount,
-      paymentDate: paymentDate?.toUtc() ?? this.paymentDate,
+      paymentDate: paymentDate ?? this.paymentDate,
       isPaid: isPaid ?? this.isPaid,
       createdAt: createdAt,
       updatedAt: updatedAt?.toUtc() ?? DateTime.now().toUtc(),

@@ -310,15 +310,15 @@ class DueScreen extends ConsumerWidget {
 
     final byMonth = <String, List<PaymentModel>>{};
     for (final p in paid) {
-      byMonth.putIfAbsent(DateFormat('MMMM').format(paidOn(p)), () => []).add(p);
+      byMonth.putIfAbsent(DateFormat('MMMM yyyy').format(paidOn(p)), () => []).add(p);
     }
     String money(double v) => formatHelper.formatCurrency(v, decimalDigits: 0);
     double amountOf(PaymentModel p) => p.paidAmount > 0 ? p.paidAmount : p.dueAmount;
     final total = paid.fold<double>(0, (sum, p) => sum + amountOf(p));
     final lateN = paid.where((p) => p.isDelayed).length;
     final onTimePct = ((paid.length - lateN) / paid.length * 100).round();
-    final newest = DateFormat('MMM').format(paidOn(paid.first));
-    final oldest = DateFormat('MMM').format(paidOn(paid.last));
+    final newest = DateFormat('MMM yyyy').format(paidOn(paid.first));
+    final oldest = DateFormat('MMM yyyy').format(paidOn(paid.last));
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
