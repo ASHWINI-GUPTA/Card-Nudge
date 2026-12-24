@@ -16,6 +16,9 @@ import '../widgets/credit_card_color_dot_indicator.dart';
 import '../widgets/spend_donut_chart_widget.dart';
 import '../widgets/spend_card_breakdown_widget.dart';
 import '../widgets/app_graphic_widget.dart';
+import '../widgets/card_bank_logo.dart';
+import '../widgets/status_pill.dart';
+import '../theme/app_theme.dart';
 
 enum SpendChartMode { bar, line }
 
@@ -32,22 +35,23 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
   SpendChartMode _chartMode = SpendChartMode.bar;
   final Set<String> _selectedCardIds = <String>{};
 
+  /// Chart colours from the design language. A card keeps its colour when the
+  /// list is filtered (see [_colorOf]).
   static const List<Color> _cardColors = [
-    Color(0xFF1976D2), // Blue
-    Color(0xFF388E3C), // Green
-    Color(0xFFE53935), // Red
-    Color(0xFFF57C00), // Orange
-    Color(0xFF7B1FA2), // Purple
-    Color(0xFF00897B), // Teal
-    Color(0xFFD81B60), // Pink
-    Color(0xFF3949AB), // Indigo
-    Color(0xFF00ACC1), // Cyan
-    Color(0xFFFFB300), // Amber
+    Color(0xFF4C8DFF),
+    Color(0xFFFF4D8D),
+    Color(0xFF38BDF8),
+    Color(0xFFFF8A3D),
+    Color(0xFFFF5C50),
+    Color(0xFFA78BFA),
+    Color(0xFF34D399),
+    Color(0xFFFBBF24),
   ];
 
-  Color _getCardColor(int index) {
-    return _cardColors[index % _cardColors.length];
-  }
+  List<String> _cardOrder = const [];
+
+  Color _colorOf(CreditCardModel card) =>
+      _cardColors[max(0, _cardOrder.indexOf(card.id)) % _cardColors.length];
 
   @override
   Widget build(BuildContext context) {
@@ -63,11 +67,7 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        centerTitle: true,
-        title: Text(
-          context.l10n.spendAnalysisTitle,
-          style: theme.textTheme.titleMedium,
-        ),
+        title: Text(context.l10n.spendAnalysisTitle),
         actions: [
           Stack(
             alignment: Alignment.center,
@@ -84,8 +84,8 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
                   child: Container(
                     width: 8,
                     height: 8,
-                    decoration: const BoxDecoration(
-                      color: Colors.amberAccent,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.tertiary,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -102,6 +102,8 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
         data: (allCards) {
           final activeCards =
               allCards.where((c) => !c.isArchived).toList();
+
+          _cardOrder = [for (final c in activeCards) c.id];
 
           if (years.isEmpty) {
             return AppGraphicPlaceholder(
@@ -189,7 +191,7 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
                   SpendCardBreakdownWidget(
                     cards: filteredCards,
                     monthlyData: spendService.getMonthlySpend(_selectedYear!),
-                    getCardColor: (i) => _getCardColor(i),
+                    getCardColor: (i) => _colorOf(filteredCards[i]),
                     monthNames: monthNames,
                   ),
                 ],
@@ -208,40 +210,21 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
     );
   }
 
-  /// 1. Modern Horizontal Year Selector Chips
+  /// 1. Year selector
   Widget _buildYearChips(List<int> years) {
-    final theme = Theme.of(context);
-    return SizedBox(
-      height: 38,
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          Icon(
-            Icons.calendar_today_rounded,
-            size: 16,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              itemCount: years.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final year = years[index];
-                final isSelected = year == _selectedYear;
-                return ChoiceChip(
-                  label: Text('$year'),
-                  selected: isSelected,
-                  onSelected: (val) {
-                    if (val) {
-                      setState(() => _selectedYear = year);
-                    }
-                  },
-                );
-              },
+          for (final year in years)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text('$year'),
+                selected: year == _selectedYear,
+                onSelected: (_) => setState(() => _selectedYear = year),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -255,7 +238,8 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
     List<CreditCardModel> filteredCards,
   ) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final cs = theme.colorScheme;
+    final text = theme.textTheme;
     final totalSpend = service.getTotalSpend(
       _selectedYear!,
       selectedCardIds: _selectedCardIds,
@@ -273,168 +257,99 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
       selectedCardIds: _selectedCardIds,
     );
 
-    // YoY Badge text & colors
-    final String yoyText;
-    final Color yoyBg;
-    final Color yoyFg;
-    if (yoyChange == null) {
-      yoyText = 'First Year';
-      yoyBg = Colors.white.withValues(alpha: 0.2);
-      yoyFg = Colors.white;
-    } else if (yoyChange > 0) {
-      yoyText = '▲ ${yoyChange.toStringAsFixed(1)}% vs ${_selectedYear! - 1}';
-      yoyBg = const Color(0xFFFF5252).withValues(alpha: 0.25);
-      yoyFg = const Color(0xFFFF8A80);
-    } else if (yoyChange < 0) {
-      yoyText = '▼ ${yoyChange.abs().toStringAsFixed(1)}% vs ${_selectedYear! - 1}';
-      yoyBg = const Color(0xFF43A047).withValues(alpha: 0.25);
-      yoyFg = const Color(0xFF81C784);
-    } else {
-      yoyText = '0% vs ${_selectedYear! - 1}';
-      yoyBg = Colors.white.withValues(alpha: 0.2);
-      yoyFg = Colors.white;
-    }
+    // Spending more than last year is a watch, less is healthy.
+    final (yoyText, yoyKind) = switch (yoyChange) {
+      null => ('First year', PillKind.neutral),
+      > 0 => (
+        '▲ ${yoyChange.toStringAsFixed(1)}% vs ${_selectedYear! - 1}',
+        PillKind.soon,
+      ),
+      < 0 => (
+        '▼ ${yoyChange.abs().toStringAsFixed(1)}% vs ${_selectedYear! - 1}',
+        PillKind.ok,
+      ),
+      _ => ('0% vs ${_selectedYear! - 1}', PillKind.neutral),
+    };
+
+    Widget stat(String label, String value) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: cs.surface.withValues(alpha: 0.4),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(value, style: text.titleMedium),
+            ),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: text.labelSmall?.copyWith(color: cs.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
 
     return Container(
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.cardFace),
         gradient: LinearGradient(
-          colors: isDark
-              ? [
-                  theme.colorScheme.primaryContainer.withValues(alpha: 0.8),
-                  const Color(0xFF1E1E1E),
-                ]
-              : [
-                  theme.colorScheme.primary,
-                  theme.colorScheme.primary.withValues(alpha: 0.85),
-                ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
+          colors: [
+            Color.alphaBlend(
+              cs.primary.withValues(alpha: 0.24),
+              cs.surfaceContainer,
+            ),
+            cs.surfaceContainer,
+          ],
+          stops: const [0, 0.7],
         ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: theme.colorScheme.primary.withValues(alpha: 0.25),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
       ),
-      padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Top row: Header label + YoY Badge
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.insights_rounded,
-                      color: Colors.white,
-                      size: 16,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'ANNUAL SPEND · $_selectedYear',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: Colors.white70,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.1,
-                    ),
-                  ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: yoyBg,
-                  borderRadius: BorderRadius.circular(12),
-                ),
+              Expanded(
                 child: Text(
-                  yoyText,
-                  style: TextStyle(
-                    color: yoyFg,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 11,
-                  ),
+                  'Spent in $_selectedYear',
+                  style: text.labelLarge?.copyWith(color: cs.onSurfaceVariant),
                 ),
               ),
+              StatusPill(yoyText, kind: yoyKind),
             ],
           ),
-          const SizedBox(height: 14),
-
-          // Total Spend
-          Text(
-            formatHelper.formatCurrency(totalSpend),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 30,
-              fontWeight: FontWeight.bold,
-              letterSpacing: -0.5,
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              formatHelper.formatCurrency(totalSpend, decimalDigits: 0),
+              style: text.displaySmall?.copyWith(fontSize: 40, height: 1.2),
             ),
           ),
-          const SizedBox(height: 16),
-
-          Divider(
-            color: Colors.white.withValues(alpha: 0.2),
-            height: 1,
-          ),
           const SizedBox(height: 14),
-
-          // Sub-metrics row
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildHeroStat(
-                label: 'MONTHLY AVG',
-                value: formatHelper.formatCurrency(monthlyAvg, decimalDigits: 0),
+              stat(
+                'Monthly avg',
+                formatHelper.formatCurrency(monthlyAvg, decimalDigits: 0),
               ),
-              _buildHeroStat(
-                label: 'ACTIVE MONTHS',
-                value: '$activeMonths of 12',
-              ),
-              _buildHeroStat(
-                label: 'CARDS TRACKED',
-                value: '${filteredCards.length}',
-              ),
+              const SizedBox(width: 8),
+              stat('Active months', '$activeMonths of 12'),
+              const SizedBox(width: 8),
+              stat('Cards', '${filteredCards.length}'),
             ],
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildHeroStat({required String label, required String value}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            color: Colors.white70,
-            fontSize: 10.5,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.8,
-          ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          value,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 15,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
     );
   }
 
@@ -464,7 +379,7 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
     );
 
     // Peak Month data
-    final peakTitle = 'Peak Month';
+    final peakTitle = 'Peak month';
     final peakValue = peak != null && peak.monthIndex < monthNames.length
         ? monthNames[peak.monthIndex]
         : '—';
@@ -473,7 +388,7 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
         : 'No spend';
 
     // Lowest Month data
-    final lowestTitle = 'Lowest Month';
+    final lowestTitle = 'Lowest month';
     final lowestValue = lowest != null && lowest.monthIndex < monthNames.length
         ? monthNames[lowest.monthIndex]
         : '—';
@@ -481,35 +396,33 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
         ? formatHelper.formatCurrency(lowest.amount, decimalDigits: 0)
         : 'No spend';
 
-    // Active Months data
-    final activeTitle = 'Active Months';
-    final activeValue = '$activeCount Mos';
-    final activeSubtitle = activeCount == 12
-        ? 'Full year activity'
-        : '$activeCount with spend';
+    // Active months data
+    final activeTitle = 'Months with spend';
+    final activeValue = '$activeCount';
+    final activeSubtitle = activeCount == 12 ? 'Every month' : 'Out of 12';
 
     // Trend data
-    final String trendTitle = 'Spend Trend';
+    final String trendTitle = 'Spend trend';
     final String trendValue;
     final String trendSubtitle;
     final Color trendColor;
     final IconData trendIcon;
     switch (trend) {
       case 'rising':
-        trendValue = 'Rising ▲';
+        trendValue = 'Rising';
         trendSubtitle = 'Recent spends higher';
         trendColor = theme.colorScheme.error;
         trendIcon = Icons.trending_up_rounded;
         break;
       case 'falling':
-        trendValue = 'Cooling ▼';
+        trendValue = 'Cooling';
         trendSubtitle = 'Recent spends lower';
-        trendColor = const Color(0xFF43A047);
+        trendColor = context.status.success;
         trendIcon = Icons.trending_down_rounded;
         break;
       case 'steady':
       default:
-        trendValue = 'Steady ━';
+        trendValue = 'Steady';
         trendSubtitle = 'Consistent pattern';
         trendColor = theme.colorScheme.primary;
         trendIcon = Icons.show_chart_rounded;
@@ -528,21 +441,21 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
           value: peakValue,
           subtitle: peakSubtitle,
           icon: Icons.trending_up_rounded,
-          color: const Color(0xFFE65100),
+          color: context.status.warning,
         ),
         DashboardCompactMetricTile(
           title: lowestTitle,
           value: lowestValue,
           subtitle: lowestSubtitle,
           icon: Icons.trending_down_rounded,
-          color: const Color(0xFF00897B),
+          color: context.status.success,
         ),
         DashboardCompactMetricTile(
           title: activeTitle,
           value: activeValue,
           subtitle: activeSubtitle,
           icon: Icons.calendar_month_rounded,
-          color: const Color(0xFF7E57C2),
+          color: theme.colorScheme.primary,
         ),
         DashboardCompactMetricTile(
           title: trendTitle,
@@ -564,7 +477,6 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
     List<String> monthNames,
   ) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     final monthlyData = service.getMonthlySpend(_selectedYear!);
     final dataByCard = {
@@ -584,9 +496,7 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.card),
       color: theme.colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -598,11 +508,8 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Monthly Spend Trend',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
+                  'Monthly trend',
+                  style: theme.textTheme.titleMedium,
                 ),
                 SegmentedButton<SpendChartMode>(
                   segments: const [
@@ -628,54 +535,30 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
             ),
             const SizedBox(height: 12),
 
-            // Card color chips legend (compact)
-            SizedBox(
-              height: 32,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                itemCount: filteredCards.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final card = filteredCards[index];
-                  final color = _getCardColor(index);
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: isDark ? 0.15 : 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: color.withValues(alpha: 0.3),
-                        width: 1,
+            // Legend: each card's bank logo beside its chart colour.
+            Wrap(
+              spacing: 16,
+              runSpacing: 8,
+              children: [
+                for (final card in filteredCards)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CardBankLogo(card, size: 22),
+                      const SizedBox(width: 6),
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: _colorOf(card),
+                          shape: BoxShape.circle,
+                        ),
                       ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: color,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          card.name,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurface,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
+                      const SizedBox(width: 4),
+                      Text(card.name, style: theme.textTheme.labelMedium),
+                    ],
+                  ),
+              ],
             ),
             const SizedBox(height: 16),
 
@@ -717,9 +600,9 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
     final barGroups = List.generate(12, (month) {
       double base = 0;
       final stacks = <BarChartRodStackItem>[];
-      for (var entry in filteredCards.asMap().entries) {
-        final color = _getCardColor(entry.key);
-        final amount = dataByCard[entry.value.id]![month];
+      for (final card in filteredCards) {
+        final color = _colorOf(card);
+        final amount = dataByCard[card.id]![month];
         stacks.add(BarChartRodStackItem(base, base + amount, color));
         base += amount;
       }
@@ -786,6 +669,7 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               reservedSize: 42,
+              maxIncluded: false,
               showTitles: true,
               getTitlesWidget: (v, _) => Text(
                 formatHelper.formatCurrencyCompact(v),
@@ -857,7 +741,7 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
     final lineBarsData = <LineChartBarData>[];
     for (int i = 0; i < filteredCards.length; i++) {
       final card = filteredCards[i];
-      final color = _getCardColor(i);
+      final color = _colorOf(card);
       final monthly = dataByCard[card.id] ?? List.filled(12, 0.0);
 
       final spots = List.generate(
@@ -919,6 +803,7 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 42,
+              maxIncluded: false,
               getTitlesWidget: (v, _) => Text(
                 formatHelper.formatCurrencyCompact(v),
                 style: TextStyle(
@@ -998,7 +883,7 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
       cards: filteredCards,
       cardSpends: totals,
       totalSpend: totalSpend,
-      getCardColor: (i) => _getCardColor(i),
+      getCardColor: (i) => _colorOf(filteredCards[i]),
     );
   }
 
@@ -1026,9 +911,7 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
             const SizedBox(height: 16),
             Text(
               title,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+              style: theme.textTheme.titleMedium,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
@@ -1059,39 +942,24 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
     final tempCardIds = Set<String>.from(_selectedCardIds);
     final cards = ref.read(creditCardProvider).valueOrNull ?? [];
     final activeCards = cards.where((c) => !c.isArchived).toList();
-    final primary = Theme.of(context).colorScheme.primary;
 
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      showDragHandle: true,
       builder: (modalContext) => StatefulBuilder(
         builder: (context, setSheetState) => Padding(
           padding: EdgeInsets.only(
             bottom: MediaQuery.of(context).viewInsets.bottom + 16,
             left: 16,
             right: 16,
-            top: 16,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade400,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(height: 14),
               Text(
                 l10n.filterCardsLabel,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 14),
               Flexible(
@@ -1102,12 +970,8 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
                     final card = activeCards[index];
                     final isSelected = tempCardIds.isEmpty ||
                         tempCardIds.contains(card.id);
-                    final color = _getCardColor(index);
                     return CheckboxListTile(
-                      secondary: CircleAvatar(
-                        backgroundColor: color,
-                        radius: 14,
-                      ),
+                      secondary: CardBankLogo(card, size: 40),
                       title: Text(card.name),
                       subtitle: Text(
                         ref.read(bankProvider.notifier).get(card.bankId ?? '').name,
@@ -1135,9 +999,6 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: primary,
-                      ),
                       onPressed: () => setSheetState(() => tempCardIds.clear()),
                       child: Text(l10n.clearButton),
                     ),
@@ -1145,10 +1006,6 @@ class _SpendAnalysisScreenState extends ConsumerState<SpendAnalysisScreen> {
                   const SizedBox(width: 16),
                   Expanded(
                     child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: primary,
-                        foregroundColor: Colors.white,
-                      ),
                       onPressed: () {
                         setState(() {
                           _selectedCardIds

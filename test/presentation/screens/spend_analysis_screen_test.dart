@@ -44,7 +44,7 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.text('No Payment History'), findsOneWidget);
+      expect(find.text('No Payment History Yet'), findsOneWidget);
     });
 
     testWidgets('renders hero card, insight tiles, charts, and drill-down with data',
@@ -98,31 +98,36 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       // Verify Hero card header
-      expect(find.textContaining('ANNUAL SPEND'), findsOneWidget);
-      expect(find.text('MONTHLY AVG'), findsOneWidget);
-      expect(find.text('ACTIVE MONTHS'), findsOneWidget);
-      expect(find.text('CARDS TRACKED'), findsOneWidget);
+      expect(find.textContaining('Spent in'), findsOneWidget);
+      expect(find.text('Monthly avg'), findsOneWidget);
+      expect(find.text('Active months'), findsOneWidget);
+      expect(find.text('Cards'), findsOneWidget);
 
       // Verify 2x2 Insight Tiles
-      expect(find.text('Peak Month'), findsOneWidget);
-      expect(find.text('Lowest Month'), findsOneWidget);
-      expect(find.text('Active Months'), findsOneWidget);
-      expect(find.text('Spend Trend'), findsOneWidget);
+      expect(find.text('Peak month'), findsNWidgets(2));
+      expect(find.text('Lowest month'), findsOneWidget);
+      expect(find.text('Months with spend'), findsOneWidget);
+      expect(find.text('Spend trend'), findsOneWidget);
       expect(find.byType(DashboardCompactMetricTile), findsNWidgets(4));
 
       // Verify Chart section and toggle
-      expect(find.text('Monthly Spend Trend'), findsOneWidget);
+      expect(find.text('Monthly trend'), findsOneWidget);
       expect(find.byType(SegmentedButton<SpendChartMode>), findsOneWidget);
       expect(find.byType(BarChart), findsWidgets); // Trend chart + Drill-down chart
 
       // Verify Donut Chart widget and drilldown widget
       expect(find.byType(SpendDonutChartWidget), findsOneWidget);
       expect(find.byType(SpendCardBreakdownWidget), findsOneWidget);
-      expect(find.text('Card Spend Distribution'), findsOneWidget);
-      expect(find.text('Card Drill-down'), findsOneWidget);
+      expect(find.text('Spend by card'), findsOneWidget);
+      expect(find.text('Card by card'), findsOneWidget);
 
       // Test chart mode toggle to Line
-      await tester.tap(find.byIcon(Icons.show_chart_rounded).first);
+      await tester.ensureVisible(find.byType(SegmentedButton<SpendChartMode>));
+      await tester.pump();
+      await tester.tap(find.descendant(
+        of: find.byType(SegmentedButton<SpendChartMode>),
+        matching: find.byIcon(Icons.show_chart_rounded),
+      ));
       await tester.pump();
       expect(find.byType(LineChart), findsOneWidget);
     });

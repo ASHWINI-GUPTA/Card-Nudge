@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/hive/models/credit_card_model.dart';
 import '../providers/format_provider.dart';
+import '../theme/app_theme.dart';
+import 'card_bank_logo.dart';
 
 /// Interactive widget to drill down into a single card's 12-month spending pattern.
 class SpendCardBreakdownWidget extends ConsumerStatefulWidget {
@@ -86,16 +88,8 @@ class _SpendCardBreakdownWidgetState
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: theme.colorScheme.outlineVariant.withValues(
-            alpha: isDark ? 0.35 : 0.6,
-          ),
-          width: 1,
-        ),
-      ),
-      color: theme.colorScheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.card),
+      color: theme.colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -105,17 +99,8 @@ class _SpendCardBreakdownWidgetState
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Card Drill-down',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-                Text(
-                  'Select a card to inspect',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                  'Card by card',
+                  style: theme.textTheme.titleMedium,
                 ),
               ],
             ),
@@ -126,25 +111,16 @@ class _SpendCardBreakdownWidgetState
               scrollDirection: Axis.horizontal,
               physics: const BouncingScrollPhysics(),
               child: Row(
-                children: widget.cards.asMap().entries.map((entry) {
-                  final i = entry.key;
-                  final card = entry.value;
+                children: widget.cards.map((card) {
                   final isSelected = card.id == _selectedCardId;
-                  final color = widget.getCardColor(i);
 
                   return Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
                       selected: isSelected,
                       label: Text(card.name),
-                      avatar: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
+                      showCheckmark: false,
+                      avatar: CardBankLogo(card, size: 22),
                       onSelected: (val) {
                         if (val) {
                           setState(() {
@@ -175,7 +151,7 @@ class _SpendCardBreakdownWidgetState
                 children: [
                   _buildMiniStat(
                     context,
-                    label: 'Card Total',
+                    label: 'Total',
                     value: formatHelper.formatCurrency(cardTotal, decimalDigits: 0),
                     valueColor: cardColor,
                   ),
@@ -186,7 +162,7 @@ class _SpendCardBreakdownWidgetState
                   ),
                   _buildMiniStat(
                     context,
-                    label: 'Monthly Avg',
+                    label: 'Monthly average',
                     value: formatHelper.formatCurrency(cardAvg, decimalDigits: 0),
                   ),
                   Container(
@@ -196,7 +172,7 @@ class _SpendCardBreakdownWidgetState
                   ),
                   _buildMiniStat(
                     context,
-                    label: 'Peak Month',
+                    label: 'Peak month',
                     value: peakMonthIndex >= 0 &&
                             peakMonthIndex < widget.monthNames.length
                         ? widget.monthNames[peakMonthIndex]
@@ -243,7 +219,7 @@ class _SpendCardBreakdownWidgetState
                           '$mName\n${formatHelper.formatCurrency(rod.toY)}',
                           TextStyle(
                             color: theme.colorScheme.onInverseSurface,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w500,
                             fontSize: 12,
                           ),
                         );
@@ -261,6 +237,7 @@ class _SpendCardBreakdownWidgetState
                       sideTitles: SideTitles(
                         showTitles: true,
                         reservedSize: 42,
+                        maxIncluded: false,
                         getTitlesWidget: (val, _) => Text(
                           formatHelper.formatCurrencyCompact(val),
                           style: TextStyle(
@@ -346,7 +323,7 @@ class _SpendCardBreakdownWidgetState
         Text(
           value,
           style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w500,
             color: valueColor ?? theme.colorScheme.onSurface,
           ),
         ),

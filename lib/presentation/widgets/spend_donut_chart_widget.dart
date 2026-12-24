@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/hive/models/credit_card_model.dart';
 import '../providers/format_provider.dart';
+import '../theme/app_theme.dart';
+import 'card_bank_logo.dart';
 
 /// Modern Donut Chart widget showing card-wise spend breakdown with center metric and legend.
 class SpendDonutChartWidget extends ConsumerStatefulWidget {
@@ -31,7 +33,6 @@ class _SpendDonutChartWidgetState extends ConsumerState<SpendDonutChartWidget> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final formatHelper = ref.watch(formatHelperProvider);
 
     // Filter to cards that actually have spend > 0, sorted descending by amount
@@ -54,16 +55,8 @@ class _SpendDonutChartWidgetState extends ConsumerState<SpendDonutChartWidget> {
       return Card(
         margin: EdgeInsets.zero,
         elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: theme.colorScheme.outlineVariant.withValues(
-              alpha: isDark ? 0.35 : 0.6,
-            ),
-            width: 1,
-          ),
-        ),
-        color: theme.colorScheme.surfaceContainerLow,
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.card),
+        color: theme.colorScheme.surfaceContainer,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
           child: Center(
@@ -101,7 +94,7 @@ class _SpendDonutChartWidgetState extends ConsumerState<SpendDonutChartWidget> {
         radius: radius,
         titleStyle: TextStyle(
           fontSize: isTouched ? 13 : 11,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w500,
           color: Colors.white,
           shadows: const [
             Shadow(color: Colors.black45, blurRadius: 2),
@@ -117,16 +110,8 @@ class _SpendDonutChartWidgetState extends ConsumerState<SpendDonutChartWidget> {
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: theme.colorScheme.outlineVariant.withValues(
-            alpha: isDark ? 0.35 : 0.6,
-          ),
-          width: 1,
-        ),
-      ),
-      color: theme.colorScheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.card),
+      color: theme.colorScheme.surfaceContainer,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -136,11 +121,8 @@ class _SpendDonutChartWidgetState extends ConsumerState<SpendDonutChartWidget> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Card Spend Distribution',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
+                  'Spend by card',
+                  style: theme.textTheme.titleMedium,
                 ),
                 Text(
                   '${activeEntries.length} active',
@@ -189,11 +171,10 @@ class _SpendDonutChartWidgetState extends ConsumerState<SpendDonutChartWidget> {
                       Text(
                         highlightedEntry != null
                             ? highlightedEntry.card.name
-                            : 'TOTAL SPEND',
+                            : 'Total',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
-                          letterSpacing: 0.8,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -207,7 +188,7 @@ class _SpendDonutChartWidgetState extends ConsumerState<SpendDonutChartWidget> {
                           decimalDigits: 0,
                         ),
                         style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w500,
                           color: highlightedEntry?.color ?? theme.colorScheme.primary,
                         ),
                       ),
@@ -216,7 +197,7 @@ class _SpendDonutChartWidgetState extends ConsumerState<SpendDonutChartWidget> {
                           '${((highlightedEntry.amount / widget.totalSpend) * 100).toStringAsFixed(1)}%',
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                     ],
@@ -263,6 +244,8 @@ class _SpendDonutChartWidgetState extends ConsumerState<SpendDonutChartWidget> {
                     ),
                     child: Row(
                       children: [
+                        CardBankLogo(entry.card),
+                        const SizedBox(width: 10),
                         Container(
                           width: 10,
                           height: 10,
@@ -277,7 +260,7 @@ class _SpendDonutChartWidgetState extends ConsumerState<SpendDonutChartWidget> {
                             entry.card.name,
                             style: theme.textTheme.bodyMedium?.copyWith(
                               fontWeight:
-                                  isSelected ? FontWeight.bold : FontWeight.w500,
+                                  isSelected ? FontWeight.w500 : FontWeight.w500,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -290,7 +273,7 @@ class _SpendDonutChartWidgetState extends ConsumerState<SpendDonutChartWidget> {
                             decimalDigits: 0,
                           ),
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -301,7 +284,7 @@ class _SpendDonutChartWidgetState extends ConsumerState<SpendDonutChartWidget> {
                             textAlign: TextAlign.end,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
