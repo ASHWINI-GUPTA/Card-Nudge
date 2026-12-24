@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Card Nudge — Redesign mockups v2 (thumb-first)</title>
+<title>Card Nudge — Redesign mockups v2 (thumb-first · Android)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tokens.css">
@@ -37,12 +37,13 @@ body{font-family:var(--f);background:#000}
 .grid .cell>span{font:500 13px var(--fd)}
 .stage.all{grid-template-columns:1fr}.stage.all .rail,.stage.all .notes{display:none}
 /* ---------- phone ---------- */
-.phone{width:390px;height:844px;border-radius:48px;position:relative;overflow:hidden;background:var(--bg);color:var(--tx);box-shadow:0 0 0 10px #000,0 0 0 11px #2a2a2e,0 40px 80px rgba(0,0,0,.45);font-family:var(--f);flex:none}
+.phone{width:412px;height:892px;border-radius:38px;position:relative;overflow:hidden;background:var(--bg);color:var(--tx);box-shadow:0 0 0 8px #1b1c1e,0 0 0 9px #3a3c40,0 40px 80px rgba(0,0,0,.45);font-family:var(--f);flex:none}
 .stage.all .phone{zoom:.62}
 @media (max-height:960px){.stage:not(.all) .phone{zoom:.8}}
 @media (max-height:780px){.stage:not(.all) .phone{zoom:.66}}
-.status{position:absolute;top:0;left:0;right:0;height:52px;background:linear-gradient(var(--bg) 62%,transparent);display:flex;justify-content:space-between;align-items:flex-end;padding:0 28px 6px;font:500 14px var(--f);z-index:30;pointer-events:none}
-.island{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:104px;height:30px;background:#000;border-radius:20px;z-index:31}
+.status{position:absolute;top:0;left:0;right:0;height:52px;background:linear-gradient(var(--bg) 62%,transparent);display:flex;justify-content:space-between;align-items:center;padding:6px 22px 0;font:500 14px var(--f);z-index:30;pointer-events:none}
+.island{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:14px;height:14px;background:#000;border-radius:50%;box-shadow:0 0 0 2px #15161a;z-index:31}
+.gbar{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:108px;height:4px;border-radius:4px;background:var(--tx);opacity:.55;z-index:40;pointer-events:none}
 .view{position:absolute;inset:0}
 .scroll{position:absolute;inset:0;overflow-y:auto;padding:56px 16px 130px;scrollbar-width:none}
 .scroll::-webkit-scrollbar{display:none}
@@ -554,6 +555,97 @@ input[type=range]::-webkit-slider-thumb{width:20px;height:20px;border:0;backgrou
 .lthumb.v4{width:44px;height:44px;background:none;border-radius:12px}.lthumb.v4 .blogo{width:44px;height:44px;border-radius:12px}.lrow.v4{gap:12px;padding:12px 14px 12px 12px}
 .lrow .grow{flex:1;min-width:0}
 .due>.blogo,.pdet .row>.blogo,.sheet[data-name=pay] .plogos .blogo,.prow .blogo{width:44px;height:44px;border-radius:12px;flex:none}.due{padding:12px 14px 12px 12px}
+/* ===== v5: EMI calculator (app parity: card, purchase, no-cost, GST, schedule, foreclosure) ===== */
+.emx .emisum{padding:8px 16px 12px}
+.emx .emisum .lbl{display:flex;align-items:center;gap:8px;font:500 12px var(--f);color:var(--mu)}
+.emx .emisum .big{font:500 38px/44px var(--fd);letter-spacing:0;display:flex;align-items:baseline;gap:6px;margin-top:2px}
+.emx .emisum .big small{font-size:22px;opacity:.6}.emx .emisum .big .x{font:500 18px var(--f);color:var(--mu)}
+.emx .emisum .big sup{font-size:15px;opacity:.55;vertical-align:baseline}
+.emx .emisum .first{display:inline-flex;gap:6px;align-items:center;margin-top:6px;padding:4px 10px;border-radius:8px;font:500 12px var(--f);background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac)}
+.emx .sh{display:flex;align-items:center;gap:8px;margin:22px 2px 10px;font:500 13px var(--f);color:var(--mu);letter-spacing:.2px}
+.emx .sh svg{color:var(--ac)}
+.emx .cchips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 10px;padding:2px 16px;scrollbar-width:none}.emx .cchips::-webkit-scrollbar{display:none}
+.emx .cchips .opt{display:inline-flex;align-items:center;gap:8px;padding-left:6px}
+.emx .cchips .opt .blogo{width:22px;height:22px;border-radius:6px;padding:2px;box-shadow:none}
+.emx .cchips .opt.cust{padding-left:12px}
+.emx .cinfo{display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--ac);font:500 12px var(--f);margin-bottom:10px}
+.emx .field{margin-bottom:10px}
+.emx .field .pre{opacity:.55;margin-right:2px}
+.emx .field .row2{display:flex;align-items:baseline;gap:2px}
+.emx .field input[type=date]{color-scheme:dark light;font:500 16px var(--fd)}
+.emx .tenure{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.emx .tenure .opt{justify-content:center;padding:0 4px!important;height:44px!important;flex-direction:column;gap:0;line-height:1.1;border-radius:12px}
+.emx .tenure .opt b{font:500 16px var(--fd)}.emx .tenure .opt small{font:500 10px var(--f);opacity:.7}
+.emx .tenure .opt.on{background:var(--md-secondary-container);border-color:transparent;color:var(--md-on-secondary-container)}
+.emx .tg{border-radius:16px;background:var(--md-surface-container);padding:2px 16px;margin-top:12px}
+.emx .tg .row{padding:12px 0}.emx .tg .row+.row{border-top:1px solid var(--line)}
+.emx .oseg{margin:22px 0 14px}.emx .oseg button{display:inline-flex;gap:6px;align-items:center;justify-content:center}
+.emx .panel{display:none}.emx .panel.on{display:block}
+.emx .split{display:flex;height:10px;border-radius:10px;overflow:hidden;gap:2px;margin:14px 0 12px}.emx .split i{display:block;min-width:5px}
+.emx .lg3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.emx .lg3 div{display:flex;flex-direction:column;gap:1px;font:500 11px var(--f);color:var(--mu)}
+.emx .lg3 b{font:500 14px var(--fd);color:var(--tx)}.emx .lg3 span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--k);margin-right:5px}
+.emx .card2{border-radius:20px;background:var(--md-surface-container);padding:16px 18px;margin-bottom:12px}
+.emx .card2.warn{background:color-mix(in srgb,var(--warn) 8%,var(--md-surface-container));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 30%,transparent)}
+.emx .card2 h4{display:flex;align-items:center;gap:8px;font:500 15px var(--f);margin-bottom:2px}.emx .card2 h4 svg{color:var(--ac)}.emx .card2.warn h4 svg{color:var(--warn)}
+.emx .card2 h4 .tag{margin-left:auto;font:500 10px var(--f);letter-spacing:.4px;padding:3px 8px;border-radius:6px;background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
+.emx .card2 p.sm{font:400 12px/16px var(--f);color:var(--mu);margin:4px 0 6px}
+.emx .ln{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font:400 14px/20px var(--f);color:var(--mu)}
+.emx .ln b{font:500 14px var(--f);color:var(--tx);white-space:nowrap}
+.emx .ln.g b{color:var(--ok)}.emx .ln.r b,.emx .ln.r{color:var(--bad)}.emx .ln.r span{color:var(--mu)}
+.emx .ln.t{border-top:1px solid var(--line);margin-top:4px;padding-top:10px}.emx .ln.t span{color:var(--tx);font-weight:500}.emx .ln.t b{font-size:15px}
+.emx .ln.big{font-size:15px}.emx .ln.big b{font:500 20px var(--fd);color:var(--ac)}
+.emx .verdict{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:16px;margin-bottom:12px;font:400 13px/18px var(--f)}
+.emx .verdict b{font:500 18px var(--fd);display:block}
+.emx .verdict.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.emx .verdict.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.emx .verdict svg{flex:none}
+.emx .rule{border-radius:16px;padding:14px 16px;background:var(--md-secondary-container);color:var(--md-on-secondary-container);font:400 12px/18px var(--f)}
+.emx .rule h5{display:flex;gap:8px;align-items:center;font:500 13px var(--f);margin-bottom:6px}
+.emx .rule ul{margin:0;padding-left:16px}.emx .rule li{margin:2px 0}
+/* schedule */
+.emx .sch{border-radius:20px;background:var(--md-surface-container);overflow:hidden}
+.emx .sr{display:grid;grid-template-columns:30px 1fr auto;gap:4px 12px;padding:12px 14px;align-items:center}
+.emx .sr+.sr{border-top:1px solid var(--line)}
+.emx .sr.adj{background:color-mix(in srgb,var(--ac) 8%,transparent)}
+.emx .sr .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--md-surface-container-high);font:500 12px var(--f)}
+.emx .sr .d b{display:block;font:500 14px var(--f)}.emx .sr .d small{font:400 11px var(--f);color:var(--mu)}
+.emx .sr .a{text-align:right;font:500 15px var(--fd)}.emx .sr .a small{display:block;font:400 11px var(--f);color:var(--mu)}
+.emx .sr .bar{grid-column:2 / 4;display:flex;height:5px;border-radius:5px;overflow:hidden;gap:1px;background:var(--md-surface-container-highest)}
+.emx .sr .bar i{display:block}
+.emx .sr .sub{grid-column:2 / 4;display:flex;justify-content:space-between;font:400 11px var(--f);color:var(--mu)}
+.emx .sr .sub .i{color:var(--bad)}.emx .sr .sub .t{color:var(--warn)}
+.emx .sr .adjn{grid-column:2 / 4;font:500 11px var(--f);color:var(--ac);display:flex;gap:6px;align-items:center}
+.emx .skey{display:flex;gap:14px;font:500 11px var(--f);color:var(--mu);margin:0 4px 10px}.emx .skey span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--k);margin-right:5px}
+/* foreclose */
+.emx .fdate{display:flex;align-items:center;gap:12px}.emx .fdate .grow{min-width:0}
+.emx .fdate b{font:500 22px var(--fd)}
+.emx .fnote{border-radius:12px;padding:10px 12px;background:var(--md-surface-container-high);font:400 12px/17px var(--f);color:var(--mu);font-style:italic;margin-top:10px}
+.emx .cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.emx .cmp div{border-radius:14px;padding:12px 14px;background:var(--md-surface-container-high)}.emx .cmp small{display:block;font:500 11px var(--f);color:var(--mu)}.emx .cmp b{font:500 16px var(--fd)}
+.emx .opt.on::before,.emx .opt.on::after{display:none!important;content:none!important}
+.emx .cchips .opt.on{background:var(--md-secondary-container);border-color:transparent;color:var(--md-on-secondary-container)}
+.emx .cchips .opt.on .mu{color:inherit;opacity:.7}
+.statusmask{position:absolute;left:0;right:0;top:0;height:56px;background:var(--bg);z-index:29;pointer-events:none}
+/* ---- card face v4: origami crane, EMV chip, contactless waves ---- */
+.ccard::after{display:none}
+.ccard.flat{background:var(--c1)}
+.ccard.flat::before{background:linear-gradient(115deg,rgba(255,255,255,.08),rgba(255,255,255,0) 40%)!important}
+.crane{position:absolute;right:18px;top:18px;width:128px;height:92px;pointer-events:none}
+.crane polygon{fill:#fff;stroke:#fff;stroke-opacity:.07;stroke-width:.6}
+.fan .ccard:nth-child(-n+2) .crane,.afan .crane{display:none}
+.ccard .chip{width:42px;height:32px;border-radius:6px}
+.ccard .chip::before,.ccard .chip::after{display:none}
+.ccard.silver .chip{background:linear-gradient(135deg,#f1f2f4,#a9adb3 55%,#dadce0)!important;box-shadow:none}
+.chipsvg{display:block;width:100%;height:100%;fill:none;stroke:rgba(107,74,12,.75);stroke-width:1}
+.silver .chipsvg{stroke:rgba(74,77,82,.75)}
+.waves{width:20px;height:26px;margin-left:4px;fill:none;stroke:#fff;stroke-opacity:.85;stroke-width:2.2;stroke-linecap:round}
+.ccard .cc-numrow{align-items:center}.ccard .cc-numrow .net{margin-left:auto;height:18px}
+.fan .cc-numrow .net,.afan .cc-numrow .net{display:none}
+.suggest{margin:-6px 0 12px;border-radius:16px;overflow:hidden;background:var(--s2,#292a2d)}
+.suggest button{display:flex;gap:12px;align-items:center;width:100%;padding:10px 14px;text-align:left;color:inherit;background:none;border:0}
+.suggest i{width:40px;height:26px;border-radius:5px;flex:none}
+.suggest small{display:block;opacity:.65;font-size:12px}
 </style>
 
 <style>
@@ -625,18 +717,25 @@ const CARDS=[
  {id:'hdfc',bank:'HDFC Bank',name:'Millennia',last4:'1122',net:'mc',c1:'#1D5BD6',c2:'#0A1633',k:'#4C8DFF',limit:150000,used:50000,due:48320,d:7,date:'24 Dec',bill:'4 Dec',status:'soon'},
  {id:'sbi',bank:'SBI Card',name:'SimplyCLICK',last4:'2345',net:'mc',c1:'#1496E8',c2:'#0A2C5E',k:'#38BDF8',limit:100000,used:30000,due:28900,d:11,date:'28 Dec',bill:'8 Dec',status:'ok'},
  {id:'yes',bank:'YES Bank',name:'Prosperity Edge',last4:'2233',net:'amex',c1:'#5B3FD6',c2:'#14103A',k:'#A78BFA',limit:70000,used:50000,due:41000,d:14,date:'31 Dec',bill:'11 Dec',status:'ok'},
- {id:'icici',bank:'ICICI Bank',name:'Amazon Pay',last4:'9012',net:'rupay',c1:'#F26A21',c2:'#4A1A06',k:'#FF8A3D',limit:70000,used:9000,due:6240,d:17,date:'3 Jan',bill:'14 Dec',status:'ok'}];
+ {id:'icici',bank:'ICICI Bank',name:'Amazon Pay',last4:'9012',net:'visa',flat:1,silver:1,c1:'#0B0B0D',c2:'#0B0B0D',k:'#FF8A3D',limit:70000,used:9000,due:6240,d:17,date:'3 Jan',bill:'14 Dec',status:'ok'}];
 const byId=id=>CARDS.find(c=>c.id===id);
 const pillText=c=>c.d<0?`Overdue ${-c.d}d`:c.d===0?'Today':`${c.d} days`;
 const NETF={visa:'VISA',mc:'MASTERCARD',rupay:'RUPAY',amex:'AMEX'};
 const net=n=>`<img class="net net-${n}" src="assets/networks/${NETF[n]}.svg" alt="">`;
 const LOGO={hsbc:'HSBC',axis:'AXIS',hdfc:'HDFC',sbi:'SBI',yes:'YES',icici:'ICICI'};
 const blogo=f=>`<img class="blogo" src="assets/banks/${f}.svg" alt="">`;
-const ccard=(c,extra='')=>`<div class="ccard" data-id="${c.id}" style="--c1:${c.c1};--c2:${c.c2}" ${extra}>
+const CHIP='<svg class="chipsvg" viewBox="0 0 42 32" aria-hidden="true"><rect x="13.9" y="6.4" width="14.2" height="19.2" rx="5"/><path d="M21 0v6.4M21 25.6V32M0 11.5h13.9M28.1 11.5H42M0 20.5h13.9M28.1 20.5H42"/></svg>';
+const WAVES='<svg class="waves" viewBox="0 0 20 26" aria-hidden="true"><path d="M2.5 8.4a8 8 0 0 1 0 9.2M6.6 5.5a13 13 0 0 1 0 15M10.6 2.5a18 18 0 0 1 0 21M14.7 0a23 23 0 0 1 0 26"/></svg>';
+const ART=[[[0.045,'44,47 60,47 70,2'],[0.07,'70,2 60,47 66,34'],[0.06,'58,47 99,14 52,58'],[0.035,'52,58 99,14 46,64'],[0.075,'38,47 10,17 44,59'],[0.04,'10,17 48,62 44,59'],[0.09,'10,17 17,21 0,30'],[0.09,'32,47 24,4 50,47'],[0.055,'24,4 64,47 50,47'],[0.035,'32,47 50,47 48,70'],[0.065,'50,47 64,47 48,70']],[[0.045,'50,4 22,44 50,44'],[0.08,'50,4 50,44 78,44'],[0.07,'2,36 22,44 30,66'],[0.035,'22,44 50,44 30,66'],[0.055,'50,44 30,66 70,66'],[0.04,'50,44 70,66 78,44'],[0.075,'98,36 78,44 70,66']],[[0.08,'2,34 98,4 40,44'],[0.045,'40,44 98,4 62,68'],[0.03,'40,44 46,62 98,4'],[0.065,'40,44 46,62 30,54']],[[0.075,'50,34 6,4 18,36'],[0.04,'50,34 18,36 6,4'],[0.055,'50,34 18,36 12,66'],[0.035,'50,34 12,66 42,58'],[0.05,'50,34 94,4 82,36'],[0.08,'50,34 82,36 88,66'],[0.04,'50,34 88,66 58,58'],[0.09,'48,18 52,18 50,56']],[[0.075,'12,4 38,22 16,36'],[0.045,'88,4 62,22 84,36'],[0.055,'16,36 38,22 50,40'],[0.035,'84,36 62,22 50,40'],[0.065,'38,22 62,22 50,40'],[0.085,'16,36 50,40 50,68'],[0.045,'84,36 50,40 50,68']],[[0.07,'6,36 40,10 46,36'],[0.04,'6,36 46,36 40,62'],[0.055,'40,10 72,36 46,36'],[0.08,'40,62 46,36 72,36'],[0.06,'72,36 96,14 86,36'],[0.035,'72,36 86,36 96,58'],[0.09,'18,32 24,28 24,36']]];
+const cardSeed=(name,last4)=>[...`${name.trim().toLowerCase()}|${last4}`].reduce((h,ch)=>(h*31+ch.charCodeAt(0))%100003,7);
+const artIndex=(name,last4)=>cardSeed(name,last4)%ART.length;
+const origami=(name,last4)=>`<svg class="crane" viewBox="0 0 100 72" aria-hidden="true">${ART[artIndex(name,last4)].map(([o,p])=>`<polygon points="${p}" fill-opacity="${o}"/>`).join('')}</svg>`;
+const ccard=(c,extra='')=>`<div class="ccard${c.flat?' flat':''}${c.silver?' silver':''}" data-id="${c.id}" style="--c1:${c.c1};--c2:${c.c2}" ${extra}>
   <div class="cc-top"><div class="cc-id">${blogo(LOGO[c.id])}<div><div class="cc-bank">${c.bank}</div><div class="cc-name">${c.name}</div></div></div><span class="cc-pill ${c.status}">${pillText(c)}</span></div>
-  <div class="cc-mid"><span class="chip"></span><span class="nfc">${I('nfc',20)}</span>${net(c.net)}</div>
-  <div class="cc-numrow"><span>••••</span><span>••••</span><span>••••</span><span class="l4">${c.last4}</span></div>
-  <div class="cc-meta"><span><small>Card holder</small>AARAV SHARMA</span><span><small>Valid thru</small>${({hsbc:'08/29',axis:'03/28',hdfc:'11/30',sbi:'06/29',yes:'01/28',icici:'09/30'})[c.id]||'12/29'}</span></div>
+  ${origami(c.name,c.last4)}
+  <div class="cc-mid"><span class="chip">${CHIP}</span>${WAVES}</div>
+  <div class="cc-numrow"><span>••••</span><span>••••</span><span>••••</span><span class="l4">${c.last4}</span>${net(c.net)}</div>
+  <div class="cc-meta"><span><small>Card holder</small>MAANVIK G</span><span><small>Valid thru</small>${({hsbc:'08/29',axis:'03/28',hdfc:'11/30',sbi:'06/29',yes:'01/28',icici:'09/30'})[c.id]||'12/29'}</span></div>
   <div class="cc-strip"><div><small>Statement</small><b>${c.bill}</b></div><div class="hot"><small>Due</small><b>${c.date}</b></div><div class="r"><small>Amount due</small><b>${inr(c.due)}</b></div><div class="cc-prog"><i style="width:${cycleProg(c)}%"></i><em style="left:${cycleProg(c)}%;right:auto;margin-left:-5px"></em></div></div></div>`;
 const totalDue=CARDS.reduce((s,c)=>s+c.due,0), totalLimit=CARDS.reduce((s,c)=>s+c.limit,0);
 const utilPct=Math.round(totalDue/totalLimit*100);
@@ -681,7 +780,7 @@ S.dash={n:'Dashboard',g:'Main',tab:'dash',render:()=>{
   const key=m===0?(dn===3?'icici':null):dueMap[dn],c=key&&byId(key),today=m===11&&dn===17;
   days.push(`<div class="day ${today?'today':''} ${i<2?'past':''}" ${c?`data-go="card" data-card="${c.id}" style="cursor:pointer"`:''}><small>${today?'TODAY':wd}</small><b>${dn}</b>${c?`<em style="background:${c.k};color:${c.id==='sbi'?'#04202e':'#fff'}">${short(c.due)}</em>`:'<div class="none"></div>'}</div>`)}
  return `<div class="scroll">
- <div class="topbar"><div class="row"><div class="avatar">A</div><div><div class="t2" style="margin:0">Thu, 17 Dec</div><div class="t1 fd" style="font-size:18px;letter-spacing:0">Good evening, Aarav</div></div></div>
+ <div class="topbar"><div class="row"><div class="avatar">M</div><div><div class="t2" style="margin:0">Thu, 17 Dec</div><div class="t1 fd" style="font-size:18px;letter-spacing:0">Good evening, Maanvik</div></div></div>
   <button class="iconbtn" data-go="bills">${I('bell',20)}<span class="dot"></span></button></div>
 
  <div style="margin-top:26px"><div class="eyebrow">You owe this cycle</div>
@@ -794,7 +893,7 @@ S.dues={n:'Dues (upcoming + paid)',g:'Main',tab:'dues',render:()=>{
   <p class="mu" style="text-align:center;font-size:12px;margin-top:20px">Tap a due to log a payment</p></div>
  <div id="tab-paid" style="display:none">
   <div class="surf" style="padding:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--ok) 22%,var(--s1)),var(--s1))"><div class="eyebrow">Paid since November</div><div class="hero-n" style="font-size:40px;margin:4px 0 10px"><small style="font-size:22px">₹</small>${paidTotal.toLocaleString('en-IN')}</div><div class="row" style="gap:8px"><span class="pill ok">${I('check',12)} 5 of 6 on time</span><span class="pill">avg 2 days early</span></div></div>
-  ${PAID.map(([m,rows])=>`<div class="group"><h4>${m}</h4><div class="ln"></div><span class="mu" style="font-size:12px">${inr(rows.reduce((a,r)=>a+r[1],0))}</span></div>`+rows.map(([id,amt,note,late])=>{const c=byId(id);return `<div class="due" data-toast="Undo? Hold to mark unpaid"><div class="mini" style="--c1:${c.c1};--c2:${c.c2}"></div><div class="grow"><div class="t1">${c.bank.split(' ')[0]} ${c.name}</div><div class="t2">${note}</div></div><div style="text-align:right"><div class="amt">${inr(amt)}</div><span class="pill ${late?'warn':'ok'}" style="margin-top:4px">${late?late+'d late':'On time'}</span></div></div>`}).join('')).join('')}
+  ${PAID.map(([m,rows])=>`<div class="group"><h4>${m} 2026</h4><div class="ln"></div><span class="mu" style="font-size:12px">${inr(rows.reduce((a,r)=>a+r[1],0))}</span></div>`+rows.map(([id,amt,note,late])=>{const c=byId(id);return `<div class="due" data-toast="Undo? Hold to mark unpaid"><div class="mini" style="--c1:${c.c1};--c2:${c.c2}"></div><div class="grow"><div class="t1">${c.bank.split(' ')[0]} ${c.name}</div><div class="t2">${note}</div></div><div style="text-align:right"><div class="amt">${inr(amt)}</div><span class="pill ${late?'warn':'ok'}" style="margin-top:4px">${late?late+'d late':'On time'}</span></div></div>`}).join('')).join('')}
   <p class="mu" style="text-align:center;font-size:12px;margin-top:20px">Paid dues stay here as your payment history</p></div>
  </div>`+nav('dues')+paySheet(CARDS[0])},
  init(p){const up=p.querySelector('#tab-up'),pd=p.querySelector('#tab-paid');p.querySelectorAll('#dseg button').forEach(b=>b.addEventListener('click',()=>{const paid=b.dataset.tab==='paid';up.style.display=paid?'none':'';pd.style.display=paid?'':'none';p.querySelector('.scroll').scrollTop=0}))}};
@@ -820,18 +919,43 @@ S.bills={n:'Detected bills (SMS)',g:'Cards',render:()=>`<div class="scroll nonav
   <button class="btn block" data-close data-toast="Read: SBI · ₹28,900 · 28 Dec">Read this message</button></div><div class="toast" id="toast"></div>`};
 
 /* ---- Spend analysis ---- */
+/* Mirrors lib/presentation/screens/spend_analysis_screen.dart */
 S.spend={n:'Spend analysis',g:'More',render:()=>{
- const sh=[['hdfc',38],['sbi',21],['hsbc',17],['axis',9],['yes',9],['icici',6]];let acc=0;const stops=sh.map(([id,v])=>{const s=`${byId(id).k} ${acc}% ${acc+v}%`;acc+=v;return s}).join(',');
- const tot=1240000;
- return `<div class="scroll nonav">${back('Spend analysis')}
- <div class="seg" data-seg style="margin-bottom:18px"><button>2025</button><button class="on">2026</button></div>
- <div class="row" style="gap:20px;align-items:center"><div style="position:relative;width:170px;height:170px;flex:none"><div style="position:absolute;inset:0;border-radius:50%;background:conic-gradient(${stops});-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 22px),#000 calc(100% - 21px));mask:radial-gradient(farthest-side,transparent calc(100% - 22px),#000 calc(100% - 21px))"></div><div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center"><div class="eyebrow">Total</div><div class="amt" style="font-size:19px">${inr(tot)}</div></div></div>
-  <div class="grow"><div class="eyebrow">Avg / month</div><div class="amt" style="font-size:22px;margin:4px 0 12px">${inr(tot/12)}</div><span class="pill ok">↓ 6% vs 2025</span></div></div>
- <div class="surf" style="padding:16px 18px;margin-top:20px"><div class="eyebrow">By month</div><div class="bars" style="gap:5px;height:120px">${[62,70,88,74,81,96,90,104,110,86,112,134].map((v,i)=>`<div class="${i===11?'cur':''}"><i style="height:${v/134*86}px"></i><span style="font-size:9px">${'JFMAMJJASOND'[i]}</span></div>`).join('')}</div></div>
- <div class="sec"><h3>By card</h3></div>
- <div class="surf" style="padding:6px 16px">${sh.map(([id,v])=>{const c=byId(id);return `<div class="hist" style="padding:14px 0"><div class="mini" style="--c1:${c.c1};--c2:${c.c2}"></div><div class="grow"><div class="row"><div class="t1 grow">${c.bank.split(' ')[0]} ${c.name}</div><span class="amt">${inr(tot*v/100)}</span></div><div class="bar" style="margin-top:8px;height:6px"><i style="width:${v*2.2}%;background:${c.k}"></i></div></div></div>`}).join('')}</div>
- <div class="banner" style="margin-top:16px"><span class="spark">${I('star',20)}</span><div class="grow"><div class="t1">HDFC Millennia is your workhorse</div><div class="t2">38% of spend — keep it under 30% utilization</div></div></div>
- </div>`}};
+ const P={filter:'M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z',bars:'M4 9h4v11H4zm6-5h4v16h-4zm6 9h4v7h-4z',line:'M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z',tup:'M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z',tdn:'M16 18l2.29-2.29-4.88-4.88-4 4L2 7.41 3.41 6l6 6 4-4 6.3 6.29L22 12v6z',cal:'M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z'};
+ const ic=(n,z=18,c='currentColor')=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="${c}"><path d="${P[n]}"/></svg>`;
+ const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ const W=[62,70,88,74,81,96,90,104,110,86,112,134],tot=1240000,month=W.map(v=>v/1107*tot);
+ const share={hdfc:.38,sbi:.21,hsbc:.17,axis:.09,yes:.09,icici:.06};
+ const logo=(c,z)=>blogo(LOGO[c.id]).replace('alt=""',`alt="" style="width:${z}px;height:${z}px;flex:none"`);
+ const dot=(c,z)=>`<span style="width:${z}px;height:${z}px;border-radius:50%;background:${c.k};flex:none"></span>`;
+ const short=v=>v===0?'₹0.0':v>=1e5?'₹'+ +(v/1e5).toFixed(2)+'L':'₹'+ +(v/1e3).toFixed(1)+'K';
+ const chart=(vals,segs,h,w)=>{const max=Math.max(...vals)*1.35,L=42,B=18,H=h-B,step=(326-L)/12,y=v=>H-v/max*(H-6);
+  return `<svg viewBox="0 0 326 ${h}" style="display:block;width:100%">${[0,1,2].map(i=>`<line x1="${L}" x2="326" y1="${y(max/3*i)}" y2="${y(max/3*i)}" stroke="currentColor" stroke-opacity=".14" stroke-dasharray="4 4"/><text x="0" y="${y(max/3*i)+3}" font-size="10" fill="var(--mu)">${short(max/3*i)}</text>`).join('')}${vals.map((v,m)=>{const x=L+step*m+(step-w)/2;let base=0;
+   return `<clipPath id="c${h}-${m}"><rect x="${x}" y="${y(v)}" width="${w}" height="${H-y(v)}" rx="4"/></clipPath><g clip-path="url(#c${h}-${m})">${segs.map(([f,col])=>{const lo=base,hi=base+v*f;base=hi;return `<rect x="${x}" y="${y(hi)}" width="${w}" height="${y(lo)-y(hi)}" fill="${col}"/>`}).join('')}</g><text x="${x+w/2}" y="${h-3}" font-size="10" text-anchor="middle" fill="var(--mu)">${M[m]}</text>`}).join('')}</svg>`};
+ const box='padding:16px;border-radius:16px;border:0';
+ const tile=(t,v,sub,icon,col)=>`<div class="surf" style="${box};padding:10px 12px;height:128px;display:flex;flex-direction:column"><span style="width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,${col} 15%,transparent)">${ic(icon,18,col)}</span><div class="t2" style="margin-top:auto;font-size:12px">${t}</div><div class="t1" style="font-size:16px">${v}</div><div style="font-size:10.5px;color:${col};font-weight:600">${sub}</div></div>`;
+ const stat=(v,l)=>`<div style="flex:1;border-radius:12px;padding:10px 12px;background:rgba(0,0,0,.18)"><b class="amt" style="font-size:15px">${v}</b><div class="t2" style="font-size:11px">${l}</div></div>`;
+ const sorted=[...CARDS].sort((a,b)=>share[b.id]-share[a.id]);
+ let acc=0;const stops=sorted.map(c=>{const a=acc*100;acc+=share[c.id];return `${c.k} ${a}% ${acc*100-.6}%,transparent ${acc*100-.6}% ${acc*100}%`}).join(',');
+ const sel=sorted[0],own=month.map(v=>v*share[sel.id]);
+ const mini=(l,v,col)=>`<div style="text-align:center"><div class="t2" style="font-size:11px">${l}</div><div class="t1" style="font-size:14px;color:${col||'inherit'}">${v}</div></div>`;
+ return `<div class="scroll nonav">${back('Spend Analysis',`<button class="iconbtn" aria-label="Filter cards" data-open="sfilter">${ic('filter',22)}</button>`)}
+ <div style="display:flex;gap:8px;margin-bottom:14px" data-group><button class="opt">2025</button><button class="opt on">2026</button></div>
+ <div class="surf" style="padding:18px;border-radius:20px;border:0;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 24%,var(--s1)),var(--s1) 70%)"><div class="row"><div class="t2 grow">Spent in 2026</div><span class="pill ok">▼ 6.0% vs 2025</span></div>
+  <div class="hero-n" style="font-size:40px;margin:2px 0 14px">${inr(tot)}</div>
+  <div class="row" style="gap:8px">${stat(inr(tot/12),'Monthly avg')}${stat('12 of 12','Active months')}${stat(6,'Cards')}</div></div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px">${tile('Peak month','Dec',inr(month[11]),'tup','var(--warn)')}${tile('Lowest month','Jan',inr(month[0]),'tdn','var(--ok)')}${tile('Months with spend','12','Every month','cal','var(--ac)')}${tile('Spend trend','Rising','Recent spends higher','tup','var(--bad)')}</div>
+ <div class="surf" style="${box};margin-top:24px"><div class="row"><div class="t1 grow">Monthly trend</div><div style="display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden"><span style="padding:6px 14px;background:var(--s3)">${ic('bars',16)}</span><span style="padding:6px 14px">${ic('line',16)}</span></div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px 16px;margin:12px 0 16px">${CARDS.map(c=>`<span style="display:flex;align-items:center;gap:5px;font-size:12px">${logo(c,22)}${dot(c,8)}${c.name}</span>`).join('')}</div>
+  ${chart(month,CARDS.map(c=>[share[c.id],c.k]),220,15)}</div>
+ <div class="surf" style="${box};margin-top:24px"><div class="row"><div class="t1 grow">Spend by card</div><div class="t2">6 active</div></div>
+  <div style="position:relative;width:184px;height:184px;margin:16px auto"><div style="position:absolute;inset:0;border-radius:50%;background:conic-gradient(${stops});-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 32px),#000 calc(100% - 31px));mask:radial-gradient(farthest-side,transparent calc(100% - 32px),#000 calc(100% - 31px))"></div><div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center"><div class="t2" style="font-size:11px">Total</div><div class="t1" style="color:var(--ac)">${inr(tot)}</div></div></div>
+  <div style="border-top:1px solid var(--line);padding-top:8px">${sorted.map(c=>`<div class="row" style="gap:10px;padding:6px 0">${logo(c,32)}${dot(c,10)}<div class="t1 grow" style="font-size:14px">${c.name}</div><span class="amt" style="font-size:14px">${inr(tot*share[c.id])}</span><span class="t2" style="width:40px;text-align:right">${(share[c.id]*100).toFixed(1)}%</span></div>`).join('')}</div></div>
+ <div class="surf" style="${box};margin-top:24px"><div class="t1">Card by card</div>
+  <div class="hscroll" style="margin:12px -16px 16px">${sorted.map((c,i)=>`<button class="opt ${i?'':'on'}" style="display:flex;align-items:center;gap:6px;padding:5px 12px 5px 6px">${logo(c,22)}${c.name}</button>`).join('')}</div>
+  <div style="display:flex;justify-content:space-around;padding:12px;border-radius:12px;margin-bottom:16px;border:1px solid color-mix(in srgb,${sel.k} 25%,transparent);background:color-mix(in srgb,${sel.k} 12%,transparent)">${mini('Total',inr(tot*share[sel.id]),sel.k)}${mini('Monthly average',inr(tot*share[sel.id]/12))}${mini('Peak month','Dec')}</div>
+  ${chart(own,[[1,sel.k]],160,14)}</div>
+ </div><div class="scrim" data-close></div><div class="sheet" data-name="sfilter"><div class="grab"></div><h3>Filter cards</h3><div class="chips" data-multi style="margin-top:14px">${CARDS.map(c=>`<button class="opt on">${c.name}</button>`).join('')}</div><button class="btn block" style="margin-top:18px" data-close data-toast="Filters applied">Apply</button></div><div class="toast" id="toast"></div>`}};
 
 /* ---- EMI ---- */
 S.emi={n:'EMI calculator',g:'More',render:()=>`<div class="scroll nonav">${back('EMI calculator')}
@@ -906,6 +1030,11 @@ S.addcard={n:'Add / edit card',g:'Cards',render:p=>{const edit=p.dataset.mode===
   const COL=[['#E11D48','#3A0613'],['#0EA5E9','#06293B'],['#16A34A','#052E16'],['#9333EA','#2E1065'],['#F59E0B','#451A03'],['#475569','#0F172A']];
   $('cb-use').addEventListener('click',()=>{const n=$('cb-name').value.trim()||'My bank';pick([n,n.slice(0,2).toUpperCase(),COL[sw][0],COL[sw][1],true])});
   $('in-name').addEventListener('input',e=>$('pn').textContent=e.target.value||'Card name');
+  {const inp=$('in-name'),box=document.createElement('div');box.className='suggest';box.hidden=true;inp.closest('.field').after(box);
+   const KNOWN=[['Amazon Pay','ICICI · Visa','#0B0B0D'],['Coral','ICICI · Visa','#B4453A'],['Millennia','HDFC · Visa','#1B2A6B'],['Regalia Gold','HDFC · Visa','#8A6A24'],['Cashback','SBI · Visa','#0B5D7A'],['Flipkart','AXIS · MasterCard','#1F3F99']];
+   const show=()=>{const q=inp.value.toLowerCase(),m=KNOWN.filter(k=>k[0].toLowerCase().includes(q)&&k[0].toLowerCase()!==q).slice(0,3);box.hidden=!m.length;box.innerHTML=m.map(k=>`<button type="button" data-n="${k[0]}"><i style="background:${k[2]}"></i><span>${k[0]}<small>${k[1]}</small></span></button>`).join('')};
+   inp.addEventListener('focus',show);inp.addEventListener('input',show);
+   box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;inp.value=b.dataset.n;$('pn').textContent=b.dataset.n;box.hidden=true})}
   $('in-l4').addEventListener('input',e=>$('pl').textContent='•••• '+e.target.value.padEnd(4,'•'));
   p.querySelectorAll('[data-net]').forEach(b=>b.addEventListener('click',()=>$('pnet').innerHTML=net(b.dataset.net)));
   const c=p.dataset.mode==='edit'?byId(p.dataset.card||'hdfc'):null;if(c){const w=c.bank.split(' ')[0],i=BANKS.findIndex(b=>b[0].startsWith(w)||b[1]===w);if(i>=0)$('bmono').innerHTML=mono(BANKS[i])}}};
@@ -913,7 +1042,7 @@ S.addcard={n:'Add / edit card',g:'Cards',render:p=>{const edit=p.dataset.mode===
 /* ---- Settings ---- */
 S.settings={n:'Settings',g:'More',tab:'settings',render:()=>{const row=(ic,t,s,r)=>`<div class="row"><span class="ico">${I(ic,18)}</span><div class="grow"><div class="t1">${t}</div>${s?`<div class="t2">${s}</div>`:''}</div>${r}</div>`;const sw=on=>`<span class="sw ${on?'on':''}"></span>`,ch=v=>`<span class="mu" style="font-size:13px">${v} ›</span>`;
  return `<div class="scroll"><div class="pagehead"><h2>Settings</h2></div>
- <div class="surf" style="padding:18px;margin-bottom:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 26%,var(--s1)),var(--s1))"><div class="row"><div class="avatar" style="width:56px;height:56px;font-size:24px">A</div><div class="grow"><div class="t1 fd" style="font-size:20px">Aarav Sharma</div><div class="t2">aarav.sharma@gmail.com</div></div><span class="pill ok">${I('sync',12)} Synced</span></div>
+ <div class="surf" style="padding:18px;margin-bottom:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 26%,var(--s1)),var(--s1))"><div class="row"><div class="avatar" style="width:56px;height:56px;font-size:24px">M</div><div class="grow"><div class="t1 fd" style="font-size:20px">Maanvik G</div><div class="t2">maanvik@demo.mode</div></div><span class="pill ok">${I('sync',12)} Synced</span></div>
   <div class="row" style="margin-top:16px;gap:8px"><div class="kv grow" style="grid-template-columns:repeat(3,1fr)"><div><small>Cards</small><b>6</b></div><div><small>On-time</small><b>94%</b></div><div><small>Streak</small><b>5 mo</b></div></div></div></div>
  <div class="eyebrow" style="margin:6px 4px 8px">Reminders</div><div class="grp">${row('bell','Payment reminders','Before every due date',sw(1))}${row('clock','Remind me at','Daily alert time',ch('9:00 AM'))}${row('cal','Days before due','',ch('3, 1, 0'))}</div>
  <div class="eyebrow" style="margin:6px 4px 8px">Bill detection · Android</div><div class="grp">${row('msg','Read bank messages','On-device only. Nothing leaves your phone.',sw(1))}${row('paste','Paste a message','Add a bill manually',ch(''))}${row('shield','Skipped messages','4 ignored',ch(''))}</div>
@@ -980,7 +1109,7 @@ S.dues={n:'Dues (upcoming + paid)',g:'Main',tab:'dues',render:()=>{
   <p class="tinyp" style="text-align:center;margin-top:18px">Swipe right to log a payment · swipe left to edit</p></div>
  <div id="tab-paid" style="display:none">
   <div class="surf" style="padding:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--ok) 22%,var(--s1)),var(--s1))"><div class="eyebrow">Paid since November</div><div class="hero-n" style="font-size:40px;margin:4px 0 10px"><small style="font-size:22px">₹</small>${paidTotal.toLocaleString('en-IN')}</div><div class="row" style="gap:8px"><span class="pill ok">${I('check',12)} 5 of 6 on time</span><span class="pill">avg 2 days early</span></div></div>
-  ${PAID.map(([m,rows])=>`<div class="group"><h4>${m}</h4><div class="ln"></div><span class="mu" style="font-size:12px">${inr(rows.reduce((a,r)=>a+r[1],0))}</span></div>`+rows.map(([id,amt,note,late])=>{const c=byId(id);return `<div class="due" data-toast="Marked unpaid · Undo"><div class="mini" style="--c1:${c.c1};--c2:${c.c2}"></div><div class="grow"><div class="t1">${c.bank.split(' ')[0]} ${c.name}</div><div class="t2">${note}</div></div><div style="text-align:right"><div class="amt">${inr(amt)}</div><span class="pill ${late?'warn':'ok'}" style="margin-top:4px">${late?late+'d late':'On time'}</span></div></div>`}).join('')).join('')}
+  ${PAID.map(([m,rows])=>`<div class="group"><h4>${m} 2026</h4><div class="ln"></div><span class="mu" style="font-size:12px">${inr(rows.reduce((a,r)=>a+r[1],0))}</span></div>`+rows.map(([id,amt,note,late])=>{const c=byId(id);return `<div class="due" data-toast="Marked unpaid · Undo"><div class="mini" style="--c1:${c.c1};--c2:${c.c2}"></div><div class="grow"><div class="t1">${c.bank.split(' ')[0]} ${c.name}</div><div class="t2">${note}</div></div><div style="text-align:right"><div class="amt">${inr(amt)}</div><span class="pill ${late?'warn':'ok'}" style="margin-top:4px">${late?late+'d late':'On time'}</span></div></div>`}).join('')).join('')}
   <p class="tinyp" style="text-align:center;margin-top:18px">Tap a paid due to undo it</p></div>
  <div class="dock"><div class="seg" data-seg id="dseg"><button class="on" data-tab="up">Upcoming · 6</button><button data-tab="paid">Paid · 6</button></div></div></div>`+nav('dues')+paySheet(CARDS[0])},
  init(p){const up=p.querySelector('#tab-up'),pd=p.querySelector('#tab-paid');p.querySelectorAll('#dseg button').forEach(b=>b.addEventListener('click',()=>{const paid=b.dataset.tab==='paid';up.style.display=paid?'none':'';pd.style.display=paid?'':'none';p.querySelector('.scroll').scrollTop=0}));swipeInit(p)}};
@@ -1042,7 +1171,7 @@ S.skipped={n:'Skipped messages',g:'Cards',render:()=>`<div class="scroll nonav">
  ${[['Swiggy order ₹482 on HDFC ••1122','Spend','6 days left'],['Cashback ₹120 credited to SBI ••2345','Refund','5 days left'],['Get 10% off at Myntra with Axis Card','Offer','3 days left'],['OTP 482910 for ₹3,200 payment','Skipped','1 day left']].map(([t,k,d])=>`<div class="msg"><div class="row"><div class="grow"><div class="t1" style="font-weight:500">${t}</div><div class="t2">${k} · ${d}</div></div><button class="btn ghost sm" data-toast="Restored to your inbox">Restore</button></div></div>`).join('')}</div><div class="toast" id="toast"></div>`};
 
 /* ---- Lock-screen notifications ---- */
-S.notif={n:'Notifications',g:'Mobile',render:()=>`<div class="scroll nonav lock" style="padding-top:60px"><div style="text-align:center;margin-bottom:26px"><div style="font:300 64px/1 var(--fd)">9:41</div><div style="opacity:.7;font-size:14px;margin-top:6px">Friday, 18 December</div></div>
+S.notif={n:'Notifications',g:'Mobile',render:()=>`<div class="scroll nonav lock" style="padding-top:60px"><div style="text-align:center;margin-bottom:26px"><div style="font:300 64px/1 var(--fd)">9:30</div><div style="opacity:.7;font-size:14px;margin-top:6px">Friday, 18 December</div></div>
  <div class="nt"><div class="h"><img src="assets/app_icon.png" width="16" height="16" alt=""> Card Nudge · Bill found</div><div class="b">HDFC Millennia · ₹48,320</div><div class="s">Due 24 Dec · read from your SMS</div><div class="acts"><button class="p" data-toast="Added to dues">Add to dues</button><button data-toast="Review opened">Edit</button></div></div>
  <div class="nt"><div class="h"><img src="assets/app_icon.png" width="16" height="16" alt=""> Card Nudge · Due in 3 days</div><div class="b">Axis Flipkart · ₹12,450</div><div class="s">Due 20 Dec · tap to log a payment</div><div class="acts"><button class="p" data-toast="Payment logged">Mark paid</button><button data-toast="Reminder snoozed">Remind tomorrow</button></div></div>
  <div class="nt"><div class="h"><img src="assets/app_icon.png" width="16" height="16" alt=""> Card Nudge · Daily insight</div><div class="b">You owe ₹2,31,000 this cycle</div><div class="s">HSBC is 2 days overdue — pay ₹94,200 first.</div></div></div><div class="toast" id="toast"></div>`};
@@ -1056,7 +1185,7 @@ S.empty={n:'First run (no cards)',g:'Start',render:()=>`<div class="scroll nonav
 S.settings={n:'Settings',g:'More',tab:'settings',render:()=>{const row=(ic,t,s,r,o='')=>`<div class="row" ${o}><span class="ico">${I(ic,18)}</span><div class="grow"><div class="t1">${t}</div>${s?`<div class="t2">${s}</div>`:''}</div>${r}</div>`;const sw=on=>`<span class="sw ${on?'on':''}"></span>`,ch=v=>`<span class="mu" style="font-size:13px">${v} ›</span>`;
  const sheetList=(name,title,opts,cur)=>`<div class="sheet" data-name="${name}"><div class="grab"></div><h3>${title}</h3><div style="margin-top:10px">${opts.map(o=>`<div class="due" data-close data-toast="${title}: ${o}"><div class="grow t1">${o}</div>${o===cur?I('check',20):''}</div>`).join('')}</div></div>`;
  return `<div class="scroll"><div class="pagehead"><h2>You</h2></div>
- <div class="surf" style="padding:18px;margin-bottom:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 26%,var(--s1)),var(--s1))"><div class="row"><div class="avatar" style="width:56px;height:56px;font-size:24px">A</div><div class="grow"><div class="t1 fd" style="font-size:20px">Aarav Sharma</div><div class="t2">aarav.sharma@gmail.com</div></div><span class="pill ok">${I('sync',12)} Synced</span></div>
+ <div class="surf" style="padding:18px;margin-bottom:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 26%,var(--s1)),var(--s1))"><div class="row"><div class="avatar" style="width:56px;height:56px;font-size:24px">M</div><div class="grow"><div class="t1 fd" style="font-size:20px">Maanvik G</div><div class="t2">maanvik@demo.mode</div></div><span class="pill ok">${I('sync',12)} Synced</span></div>
   <div class="row" style="margin-top:16px;gap:8px"><div class="kv grow" style="grid-template-columns:repeat(3,1fr)"><div><small>Cards</small><b>6</b></div><div><small>On-time</small><b>94%</b></div><div><small>Streak</small><b>5 mo</b></div></div></div></div>
  <div class="surf" style="padding:6px 16px;margin-bottom:14px"><div class="row" style="padding:10px 0"><div class="grow"><div class="t1">Synced 2 min ago</div><div class="t2">Works offline; changes sync when you are back online</div></div><button class="btn ghost sm" data-toast="All up to date">${I('sync',15)} Sync now</button></div></div>
  <div class="eyebrow" style="margin:6px 4px 8px">Reminders</div><div class="grp">${row('bell','Payment reminders','Before every due date',sw(1))}${row('clock','Remind me at','Daily alert time',ch('9:00 AM'),'data-open="time"')}${row('cal','Days before due','',ch('3, 1, 0'),'data-open="days"')}${row('shield','Utilization alert','Warn above',ch('30%'),'data-open="util"')}</div>
@@ -1072,11 +1201,6 @@ S.settings={n:'Settings',g:'More',tab:'settings',render:()=>{const row=(ic,t,s,r
  <div class="sheet" data-name="util"><div class="grab"></div><h3>Utilization alert</h3><p class="mu" style="font-size:13px;margin:4px 0 14px">Nudge me when a card goes above:</p><div class="chips" data-group style="margin-bottom:14px">${['20%','30% · best','40%','50%'].map((t,i)=>`<button class="opt ${i===1?'on':''}">${t}</button>`).join('')}</div><button class="btn block" data-close data-toast="Alert at 30%">Save</button></div>
  <div class="sheet" data-name="update"><div class="grab"></div><h3>Update available</h3><p class="mu" style="font-size:14px;margin:6px 0 16px;line-height:1.5">1.0.27: bill detection improvements and a new look. Updates in the background; you can keep using the app.</p><button class="btn block" data-close data-toast="Downloading update…">Update now</button></div>
  <div class="sheet" data-name="clear"><div class="grab"></div><h3>Clear local data?</h3><p class="mu" style="font-size:14px;margin:6px 0 16px;line-height:1.5">Removes cards and payments from this phone. Your account data is untouched and comes back on the next sync.</p><div class="row" style="gap:10px"><button class="btn ghost" style="flex:1" data-close>Cancel</button><button class="btn bad" style="flex:1" data-close data-toast="Local data cleared">Clear</button></div></div><div class="toast" id="toast"></div>`}};
-
-/* ---- Spend v2 ---- */
-{const _s=S.spend;S.spend={n:_s.n,g:'More',render:()=>{let h=_s.render();
- h=h.replace('class="scroll nonav"','class="scroll nonav hasabar"').replace(/<div class="seg" data-seg style="margin-bottom:18px"><button>2025<\/button><button class="on">2026<\/button><\/div>/,'');
- return h+abar(`<div class="seg" data-seg style="flex:1"><button>2025</button><button class="on">2026</button></div>`,rbtn('sliders','data-open="sfilter"','Filter cards'))+`<div class="scrim" data-close></div><div class="sheet" data-name="sfilter"><div class="grab"></div><h3>Filter</h3><div class="eyebrow" style="margin:14px 0 8px">Cards</div><div class="chips" data-multi>${CARDS.map(c=>`<button class="opt on">${c.bank.split(' ')[0]} ${c.name}</button>`).join('')}</div><div class="eyebrow" style="margin:16px 0 8px">Month</div><div class="chips" data-group><button class="opt on">All year</button><button class="opt">Dec</button><button class="opt">Nov</button><button class="opt">Oct</button></div><button class="btn block" style="margin-top:18px" data-close data-toast="Filters applied">Apply</button></div><div class="toast" id="toast"></div>`}}}
 
 /* ---- EMI v2 ---- */
 {const _e=S.emi;S.emi={n:_e.n,g:'More',render:()=>{let h=_e.render();
@@ -1186,9 +1310,9 @@ S.dues={n:'Dues (upcoming + paid)',g:'Main',tab:'dues',render:()=>{
  const grp=(t,cs)=>grpH(t,cs)+cs.map(dueRow3).join('');
  const O=g(['hsbc']),Wk=g(['axis','hdfc']),L=g(['sbi','yes','icici']),T=sum(O)+sum(Wk)+sum(L);
  const paidTotal=PAIDX.reduce((a,m)=>a+m[1].reduce((x,r)=>x+r[1],0),0),all=PAIDX.flatMap(m=>m[1]),late=all.filter(r=>r[5]).length;
- const paid=`<div class="psum"><div class="eyebrow">Settled in Nov – Dec</div><div class="big"><small>₹</small>${paidTotal.toLocaleString('en-IN')}</div>
+ const paid=`<div class="psum"><div class="eyebrow">Settled in Nov 2026 – Dec 2026</div><div class="big"><small>₹</small>${paidTotal.toLocaleString('en-IN')}</div>
   <div class="stats"><div><b>${all.length}</b><small>payments</small></div><div class="g"><b>${Math.round((all.length-late)/all.length*100)}%</b><small>on time</small></div><div><b>${late}</b><small>late</small></div></div></div>`+
-  PAIDX.map(([m,rows])=>`<div class="pm"><h4>${m}</h4><span>${rows.length} payments · ${inr(rows.reduce((a,r)=>a+r[1],0))}</span></div><div class="pgrp">${rows.map(([id,amt,d,mo,via,lt])=>{const c=byId(id);return `<div class="prow" data-open="ph-${id}"><div class="pdate"><b>${d}</b><small>${mo}</small></div>${blogo(LOGO[id])}<div class="grow"><div class="t1">${c.name}</div><div class="t2">${c.bank.split(' ')[0]} ••${c.last4} · ${via}</div></div><div class="r"><div class="amt">${inr(amt)}</div><span class="ontime ${lt?'late':''}">${lt?lt+' days late':I('check',12)+' On time'}</span></div></div>`}).join('')}</div>`).join('')+
+  PAIDX.map(([m,rows])=>`<div class="pm"><h4>${m} 2026</h4><span>${rows.length} payments · ${inr(rows.reduce((a,r)=>a+r[1],0))}</span></div><div class="pgrp">${rows.map(([id,amt,d,mo,via,lt])=>{const c=byId(id);return `<div class="prow" data-open="ph-${id}"><div class="pdate"><b>${d}</b><small>${mo}</small></div>${blogo(LOGO[id])}<div class="grow"><div class="t1">${c.name}</div><div class="t2">${c.bank.split(' ')[0]} ••${c.last4} · ${via}</div></div><div class="r"><div class="amt">${inr(amt)}</div><span class="ontime ${lt?'late':''}">${lt?lt+' days late':I('check',12)+' On time'}</span></div></div>`}).join('')}</div>`).join('')+
   `<p class="tinyp" style="text-align:center;margin-top:18px">Tap a payment for details or to mark it unpaid</p>`;
  const sheets=PAIDX.flatMap(m=>m[1]).map(([id,amt,d,mo,via,lt])=>phSheet(byId(id),amt,d,mo,via,lt)).join('');
  return `<div class="scroll">
@@ -1208,10 +1332,144 @@ S.dues={n:'Dues (upcoming + paid)',g:'Main',tab:'dues',render:()=>{
   <button class="btn block" data-close data-toast="Due added">Add due</button></div>`},
  init(p){const up=p.querySelector('#tab-up'),pd=p.querySelector('#tab-paid');p.querySelectorAll('#dseg button').forEach(b=>b.addEventListener('click',()=>{const paid=b.dataset.tab==='paid';up.style.display=paid?'none':'';pd.style.display=paid?'':'none';p.querySelector('.scroll').scrollTop=0}))}};
 
+/* ---- EMI v3: same inputs, maths and outputs as the app (EmiCalculator + 3 result tabs) ---- */
+const EMI={
+ GST:.18,
+ day:864e5,
+ utc:(y,m,d)=>Date.UTC(y,m,d),
+ parts:ms=>{const d=new Date(ms);return[d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()]},
+ diff:(a,b)=>Math.trunc((a-b)/864e5),
+ r2:v=>Math.round(v*100)/100,
+ emi(P,rate,n){if(P<=0||n<=0)return 0;if(rate<=0)return P/n;const r=rate/1200,f=Math.pow(1+r,n);return P*r*f/(f-1)},
+ principalFor(t,rate,n){if(t<=0||n<=0)return 0;if(rate<=0)return t*n;const r=rate/1200,f=Math.pow(1+r,n);return t*(f-1)/(r*f)},
+ firstStatement(booking,day){const s=Math.min(Math.max(day,1),28),[y,m,d]=EMI.parts(booking);return d<=s?EMI.utc(y,m,s):EMI.utc(y,m+1,s)},
+ calc(o){
+  const U=EMI,net=Math.max(o.amount-o.discount,0),r=o.rate/1200;let P,ncd=0,std;
+  if(o.nocost&&o.rate>0&&o.n>0){const t=net/o.n;P=U.principalFor(t,o.rate,o.n);ncd=net-P;std=U.emi(P,o.rate,o.n)}else{P=net;std=U.emi(P,o.rate,o.n)}
+  const totStd=std*o.n-P,sch=[],fs=U.firstStatement(o.booking,o.day);let bal=P,adjFirst=std,firstInt=0,firstDays=30;
+  const[fy,fm,fd]=U.parts(fs);
+  for(let m=1;m<=o.n;m++){
+   const st=U.utc(fy,fm+(m-1),fd),pdd=st+o.grace*U.day;let int,pr,emi;
+   if(m===1){firstDays=U.diff(pdd,o.booking);const i30=bal*r;firstInt=(firstDays!==30&&firstDays>0)?i30/30*firstDays:i30;int=firstInt;pr=std-i30;emi=pr+int;adjFirst=emi}
+   else if(m===o.n){int=bal*r;pr=bal;emi=pr+int}
+   else{int=bal*r;pr=std-int;emi=std}
+   bal=Math.max(bal-pr,0);const gst=o.gst?int*U.GST:0;
+   sch.push({m,st,pdd,emi:U.r2(emi),int:U.r2(int),pr:U.r2(pr),bal:U.r2(bal),gst:U.r2(gst),days:m===1?firstDays:30})}
+  const tInt=sch.reduce((s,e)=>s+e.int,0),tGst=sch.reduce((s,e)=>s+e.gst,0),gstFee=o.gst?U.r2(o.fee*U.GST):0,payBank=P+tInt,oop=payBank+tGst+o.fee+gstFee;
+  return{orig:U.r2(o.amount),disc:U.r2(o.discount),ncd:U.r2(ncd),P:U.r2(P),rate:o.rate,n:o.n,std:U.r2(std),totStd:U.r2(totStd),adjFirst:U.r2(adjFirst),firstInt:U.r2(firstInt),firstDays,tInt:U.r2(tInt),tGst:U.r2(tGst),fee:U.r2(o.fee),gstFee,payBank:U.r2(payBank),oop:U.r2(oop),nocost:o.nocost,gst:o.gst,sch,
+   hidden:tGst+o.fee+gstFee,extra:oop-(o.amount-o.discount)}},
+ fore(res,fd,booking){
+  const U=EMI,s=res.sch;if(!s.length)return{after:0,out:0,fee:0,gstFee:0,adj:0,debit:false,total:0,note:'No amortization schedule available.'};
+  const e1=s[0],b1=e1.st,p1=e1.pdd;let out=res.P,after=0,adj=0,debit=false,note='';
+  if(fd<b1){const tot=U.diff(p1,booking),act=Math.min(Math.max(U.diff(fd,booking),0),tot);if(tot>0)adj=e1.int/tot*act;debit=true;note=`Foreclosure before 1st bill: Pro-rata interest debited for ${act} days between booking date and foreclosure request date.`}
+  else if(fd<p1){const tot=U.diff(p1,booking),rem=Math.min(Math.max(U.diff(p1,fd),0),tot);if(tot>0)adj=e1.int/tot*rem;debit=false;note=`Foreclosure before 1st due date: Pro-rata interest credited for ${rem} days between foreclosure date and payment due date.`}
+  else{let am=1;for(let i=1;i<s.length;i++){if(fd>s[i-1].pdd){am=i;after=i;out=s[i-1].bal}}
+   if(am<s.length){const cur=s[am],prev=s[am-1],span=U.diff(cur.pdd,prev.pdd);
+    if(fd<cur.st){const act=Math.min(Math.max(U.diff(fd,prev.pdd),0),span);if(span>0)adj=cur.int/span*act;debit=true;note=`Foreclosure before statement date: Pro-rata interest debited for ${act} days after previous due date.`}
+    else{const rem=Math.min(Math.max(U.diff(cur.pdd,fd),0),span);if(span>0)adj=cur.int/span*rem;debit=false;note=`Foreclosure before due date: Pro-rata interest credited for ${rem} days remaining in cycle.`}}
+   else{out=0;note='Loan is already fully repaid.'}}
+  const fee=U.r2(out*.03),gstFee=U.r2(fee*.18),total=U.r2(Math.max(out+fee+gstFee+(debit?adj:-adj),0));
+  return{after,out:U.r2(out),fee,gstFee,adj:U.r2(adj),debit,total,note}}
+};
+const m2=v=>'₹'+v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const emiOrd=d=>d+(d%10===1&&d!==11?'st':d%10===2&&d!==12?'nd':d%10===3&&d!==13?'rd':'th');
+const fdt=(ms,y=0)=>{const d=new Date(ms);return d.getUTCDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]+(y?' '+d.getUTCFullYear():'')};
+const ISO=ms=>new Date(ms).toISOString().slice(0,10);
+const EGRACE={hsbc:18};
+S.emi={n:'EMI calculator',g:'More',render:()=>{
+ const chips=CARDS.map((c,i)=>`<button class="opt ${i===2?'on':''}" data-card="${c.id}">${blogo(LOGO[c.id])}${c.bank.split(' ')[0]} ${c.name} <span class="mu" style="font-weight:400">••${c.last4}</span></button>`).join('')+`<button class="opt cust" data-card="">Custom card</button>`;
+ const ten=[3,6,9,12,18,24].map(t=>`<button class="opt ${t===3?'on':''}" data-t="${t}"><b>${t}</b><small>months</small></button>`).join('')+`<button class="opt" data-t="custom"><b>${I('edit',16)}</b><small>Custom</small></button>`;
+ return `<div class="scroll nonav emx">${back('EMI calculator')}
+ <div class="emisum" id="esum"></div>
+
+ <div class="sh">${I('card',18)}Card for statement &amp; due dates</div>
+ <div class="cchips" data-group id="ecards">${chips}</div>
+ <div class="cinfo" id="ecinfo"></div>
+ <div class="f2" id="ecust" style="display:none"><div class="field"><label>Billing day (1–28)</label><input id="ebd" inputmode="numeric" value="13"></div><div class="field"><label>Grace days</label><input id="egr" inputmode="numeric" value="20"></div></div>
+
+ <div class="sh">${I('tag',18)}Purchase details</div>
+ <div class="field"><label>Product / purchase amount</label><div class="row2"><span class="pre">₹</span><input id="eamt" inputmode="decimal" value="25000"></div></div>
+ <div class="field"><label>Instant bank discount (optional)</label><div class="row2"><span class="pre">₹</span><input id="edisc" inputmode="decimal" value="5000" placeholder="e.g. 3000"></div></div>
+ <div class="f2"><div class="field"><label>Bank interest (% p.a.)</label><div class="row2"><input id="erate" inputmode="decimal" value="18"><span class="pre">%</span></div></div>
+  <div class="field"><label>Booking date</label><input id="ebook" type="date" value="2026-12-19"></div></div>
+ <div class="eyebrow" style="margin:6px 2px 8px;text-transform:none;letter-spacing:.3px">Tenure</div>
+ <div class="tenure" data-group id="eten">${ten}</div>
+ <div class="field" id="ecten" style="display:none;margin:10px 0 0"><label>Custom tenure (months, 1–60)</label><input id="ecm" inputmode="numeric" value="15"></div>
+ <div class="field" style="margin-top:12px"><label>Bank processing fee</label><div class="row2"><span class="pre">₹</span><input id="efee" inputmode="decimal" value="199" placeholder="e.g. 169 or 199"></div></div>
+ <div class="tg"><div class="row"><div class="grow"><div class="t1">No-cost EMI</div><div class="t2">Merchant gives an upfront discount equal to the bank interest</div></div><span class="sw on" data-k="nocost"></span></div>
+  <div class="row"><div class="grow"><div class="t1">Credit card transaction</div><div class="t2">Adds 18% GST on interest and processing fee</div></div><span class="sw on" data-k="gst"></span></div></div>
+
+ <div class="seg oseg" data-seg id="eout"><button class="on" data-p="sum">${I('chart',16)}Summary</button><button data-p="sch">${I('cal',16)}Schedule</button><button data-p="fc">${I('clock',16)}Foreclose</button></div>
+ <div class="panel on" id="p-sum"></div><div class="panel" id="p-sch"></div><div class="panel" id="p-fc"></div>
+ </div><div class="statusmask"></div>`},
+ init(p){
+  const $=i=>p.querySelector('#'+i),num=i=>parseFloat($(i).value)||0,on=k=>p.querySelector(`.sw[data-k=${k}]`).classList.contains('on');
+  let card='hdfc',fdOff=null;const U=EMI;
+  const cardCfg=()=>{if(card){const c=byId(card);return{day:parseInt(c.bill)||13,grace:EGRACE[card]||20,name:c.bank.split(' ')[0]+' '+c.name}}return{day:Math.min(Math.max(parseInt($('ebd').value)||13,1),28),grace:Math.max(parseInt($('egr').value)||20,1),name:'Custom card'}};
+  const calc=()=>{
+   const cfg=cardCfg(),booking=(()=>{const[y,m,d]=($('ebook').value||'2026-12-19').split('-').map(Number);return U.utc(y,m-1,d)})();
+   const sel=p.querySelector('#eten .opt.on'),cu=sel.dataset.t==='custom';$('ecten').style.display=cu?'':'none';
+   const n=cu?Math.min(Math.max(parseInt($('ecm').value)||1,1),60):+sel.dataset.t;
+   const res=U.calc({amount:num('eamt'),discount:num('edisc'),rate:num('erate'),n,booking,day:cfg.day,grace:cfg.grace,nocost:on('nocost'),gst:on('gst'),fee:num('efee')});
+   $('ecust').style.display=card?'none':'';$('ecinfo').style.display=card?'':'none';
+   $('ecinfo').innerHTML=`${I('cal',16)}<span>Statement date: ${emiOrd(cfg.day)} of the month · Grace period: ${cfg.grace} days</span>`;
+   const e=res.std.toFixed(2).split('.');
+   $('esum').innerHTML=`<div class="lbl">${res.nocost?'Monthly No-Cost EMI':'Monthly EMI'}${res.nocost?'<span class="pill ok" style="margin-left:2px">No-cost</span>':''}</div>
+    <div class="big"><small>₹</small>${(+e[0]).toLocaleString('en-IN')}<sup>.${e[1]}</sup><span class="x">× ${res.n}m</span></div>
+    ${res.firstDays!==30&&res.adjFirst!==res.std?`<div class="first">${I('clock',14)}1st EMI ${m2(res.adjFirst)} · ${res.firstDays} days to 1st due date</div>`:''}`;
+   /* summary */
+   const pr=res.P,it=res.tInt,tx=res.hidden,tot=Math.max(pr+it+tx,1);
+   const L=(a,b,cls='')=>`<div class="ln ${cls}"><span>${a}</span><b>${b}</b></div>`;
+   $('p-sum').innerHTML=`<div class="verdict ${res.extra>1?'warn':'ok'}">${I(res.extra>1?'zap':'check',22)}<div>${res.extra>1?'This purchase costs you more than the sticker price':'No extra cost over the sticker price'}<b>${res.extra>1?'+'+m2(res.extra):m2(0)}</b></div></div>
+    <div class="card2"><h4>${I('chart',18)}Where your money goes</h4>
+     <div class="split"><i style="flex:${pr};background:var(--ac)"></i>${it>0?`<i style="flex:${it};background:var(--warn)"></i>`:''}${tx>0?`<i style="flex:${tx};background:var(--bad)"></i>`:''}</div>
+     <div class="lg3"><div><span style="--k:var(--ac)">Principal</span><b>${m2(pr)}</b></div><div><span style="--k:var(--warn)">Interest</span><b>${m2(it)}</b></div><div><span style="--k:var(--bad)">GST &amp; fees</span><b>${m2(tx)}</b></div></div>${res.firstDays!==30&&res.adjFirst!==res.std?`<p class="sm" style="margin:10px 0 0">Interest here is what you actually pay, including the prorated 1st EMI.</p>`:''}</div>
+    <div class="card2"><h4>${I('paste',18)}Order summary</h4>
+     ${L('Product total',m2(res.orig))}${res.disc>0?L('Instant bank discount','−'+m2(res.disc),'g'):''}${res.nocost&&res.ncd>0?L('No-cost EMI discount','−'+m2(res.ncd),'g'):''}
+     ${L('Order total (loan principal)',m2(res.P),'t')}${L('Interest (charged by bank)',m2(res.totStd))}${L('Total cost (payable to bank)',m2(res.payBank),'t')}</div>
+    <div class="card2 warn"><h4>${I(res.nocost?'shield':'tag',18)}${res.nocost?'True cost &amp; hidden fees':'Taxes &amp; bank charges'}<span class="tag">ACTUAL OUTFLOW</span></h4>
+     <p class="sm">${res.nocost?'While interest is discounted upfront by the merchant, government regulations and banks charge GST &amp; processing fees:':'Applicable GST and bank charges on this transaction:'}</p>
+     ${res.gst?L('18% GST on interest',m2(res.tGst),'r'):''}${res.fee>0?L('Bank processing fee',m2(res.fee),'r')+(res.gst&&res.gstFee>0?L('18% GST on processing fee',m2(res.gstFee),'r'):''):''}
+     ${L('Total non-waived charges',m2(res.hidden),'r t')}${L('Total out-of-pocket expense',m2(res.oop),'big')}</div>
+    <div class="rule"><h5>${I('shield',16)}Bank calculation rule</h5><ul><li>The 1st EMI interest is prorated on ${res.firstDays} days between booking and the first payment due date.</li><li>Later EMIs follow standard 30-day billing.</li><li>18% GST is billed monthly on the interest part of each EMI.</li><li>The one-time processing fee is charged in your 1st statement.</li></ul></div>`;
+   /* schedule */
+   const maxE=Math.max(...res.sch.map(x=>x.emi),1);
+   $('p-sch').innerHTML=`<p class="mu" style="font-size:12px;line-height:17px;margin:0 4px 10px"><i>MRA (monthly repayment amount) excludes taxes. Taxes reflect 18% GST billed in the statement.</i></p>
+    <div class="skey"><span style="--k:var(--ac)">Principal</span><span style="--k:var(--warn)">Interest</span>${res.gst?'<span style="--k:var(--bad)">GST</span>':''}</div>
+    <div class="sch">${res.sch.map(x=>`<div class="sr ${x.m===1&&x.days!==30?'adj':''}"><span class="n">${x.m}</span><div class="d"><b>${fdt(x.st)} statement</b><small>due ${fdt(x.pdd,1)}</small></div><div class="a">${m2(x.emi)}<small>EMI</small></div>
+     <div class="bar"><i style="flex:${x.pr||0.01};background:var(--ac)"></i><i style="flex:${x.int||0.01};background:var(--warn)"></i>${res.gst?`<i style="flex:${x.gst||0.01};background:var(--bad)"></i>`:''}</div>
+     <div class="sub"><span>Principal ${m2(x.pr)}</span><span class="i">Interest ${m2(x.int)}</span>${res.gst?`<span class="t">GST ${m2(x.gst)}</span>`:''}</div>
+     <div class="sub"><span>Balance after</span><span>${m2(x.bal)}</span></div>
+     ${x.m===1&&x.days!==30?`<div class="adjn">${I('clock',13)}Adjusted for ${x.days} days</div>`:''}</div>`).join('')}</div>`;
+   /* foreclosure */
+   const last=res.sch.length?res.sch[res.sch.length-1].pdd+30*U.day:booking+365*U.day,span=Math.max(U.diff(last,booking),1);
+   if(fdOff===null)fdOff=Math.min(span,res.sch.length?U.diff(res.sch[0].pdd+5*U.day,booking):35);
+   fdOff=Math.min(Math.max(fdOff,0),span);
+   $('p-fc').innerHTML=`<div class="card2"><h4>${I('clock',18)}Foreclosure simulator</h4><p class="sm">Early-closure charges as per SBI Card / bank merchant-EMI rules: 3% fee + GST + pro-rata daily interest adjustment.</p>
+     <div class="fdate" style="margin-top:8px"><div class="grow"><div class="t2" style="margin:0">Closure request date</div><b id="fdv"></b></div><span class="pill ac" id="fdp"></span></div>
+     <input type="range" id="efd" min="0" max="${span}" step="1" value="${fdOff}">
+     <div class="row" style="justify-content:space-between;font:400 11px var(--f);color:var(--mu)"><span>${fdt(booking)}</span><span>${fdt(last)}</span></div></div><div id="fcdyn"></div>`;
+   const drawFc=()=>{const fdMs=booking+fdOff*U.day,f=U.fore(res,fdMs,booking),rest=res.sch.filter(x=>x.pdd>fdMs).reduce((s,x)=>s+x.emi,0),save=rest-f.total;
+    $('fdv').textContent=fdt(fdMs,1);$('fdp').textContent=f.after?`After EMI ${f.after}`:'Before EMI 1';
+    $('fcdyn').innerHTML=`<div class="cmp"><div><small>Keep paying EMIs</small><b>${m2(rest)}</b></div><div><small>Close now</small><b>${m2(f.total)}</b></div></div>
+    <div class="verdict ${save>1?'ok':'warn'}">${I(save>1?'check':'zap',22)}<div>${save>1?'Closing now saves you':'Closing now costs you more'}<b>${m2(Math.abs(save))}</b></div></div>
+    <div class="card2"><h4>${I('lock',18)}Settlement breakdown</h4>
+     ${L('Outstanding principal',m2(f.out))}${L('Foreclosure fee (3%)',m2(f.fee))}${L('18% GST on foreclosure fee',m2(f.gstFee))}
+     <div class="ln ${f.debit?'r':'g'}"><span>${f.debit?'Pro-rata interest (debit)':'Pro-rata interest (credit)'}</span><b>${f.debit?'+':'−'}${m2(f.adj)}</b></div>
+     ${L('Total settlement amount',m2(f.total),'big t')}<div class="fnote">${f.note}</div></div>`};
+   drawFc();$('efd').addEventListener('input',e=>{fdOff=+e.target.value;drawFc()});
+   /* panels */
+   const act=p.querySelector('#eout button.on').dataset.p;p.querySelectorAll('.panel').forEach(x=>x.classList.toggle('on',x.id==='p-'+act));
+  };
+  p.querySelector('#ecards').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b){card=b.dataset.card}});
+  p.addEventListener('input',e=>{if(e.target.id!=='efd')calc()});
+  p.addEventListener('click',()=>setTimeout(calc,0));
+  calc()}};
+
 const ORDER=['auth','empty','dash','wallet','dues','card','benefits','addcard','archived','bills','skipped','notif','settings','spend','emi'];
 function mount(p,id,push=true){const s=S[id];p._h=p._h||[];if(push&&p.dataset.screen)p._h.push(p.dataset.screen);p.dataset.screen=id;
  p.querySelector('.view').innerHTML=s.render(p);s.init&&s.init(p)}
-function phone(id,card){const p=document.createElement('div');p.className='phone';p.innerHTML='<div class="view"></div>'+status();if(card)p.dataset.card=card;mount(p,id,false);return p}
+function phone(id,card){const p=document.createElement('div');p.className='phone';p.innerHTML='<div class="view"></div>'+status()+'<div class="gbar"></div>';if(card)p.dataset.card=card;mount(p,id,false);return p}
 let cur='dash';
 function renderMain(){const main=document.getElementById('main');main.innerHTML='';
  if(document.getElementById('stage').classList.contains('all')){const g=document.createElement('div');g.className='grid';
@@ -1228,7 +1486,7 @@ wallet:['A card carousel: one card at a time, big, with everything about it righ
 card:['One card, one calm page: next payment first, everything else supporting it.',['Tilt','The card responds to the pointer — touch parallax on a phone.'],['Cycle timeline','Statement date → today → due date on a single line; progress is felt, not read.'],['Log payment','Primary action sits directly under the amount it settles.']],
 dues:['A timeline, not a table, with Upcoming and Paid as two tabs.',['Upcoming','Grouped by Overdue, This week, Later. Each group shows its total. Tap a due to log a payment.'],['Paid','A history of everything you settled: a summary on top (total paid, on-time count), then month by month with the date, method and an on-time / late tag. Tap the Paid tab to see it.'],['Bill banner','Bills found in messages sit on top of Upcoming.']],
 bills:['The "magic" screen: shows what was read from an SMS and lets people verify at a glance.',['Highlights','Matched amount, card and date are highlighted inside the original message — it shows its working.'],['Confidence','A match score builds trust and tells you what to double-check.'],['Privacy','"On-device only" is repeated here, where the permission matters most.']],
-spend:['A year in one donut, the story in one line.',['Donut by card','Each card keeps the colour identity it has in the wallet.'],['Insight card','One sentence in plain language instead of leaving the analysis to the reader.']],
+spend:['The year at a glance, then the detail.',['Summary first','Total, change from last year, monthly average and four insights.'],['Bank logos','Legends and lists name each card with its bank logo and chart colour.']],
 emi:['A calculator that feels like a toy, with the number big enough to be the point.',['Live','Sliders recalculate EMI, split ring, schedule and foreclosure savings as you drag.'],['Foreclosure','Folded in as a single slider rather than a separate sheet.']],
 addcard:['One form for both new and edit. Opened from Card details → Edit it is prefilled and says Edit card; from + it is blank.',['Bank picker','Tapping Bank opens a searchable list of 20 banks with a Popular grid on top. Type to filter; if nothing matches, it offers to add your own bank with a name and colour.'],['Suggestions','Pick HDFC and its popular cards (Millennia, Regalia…) appear as one-tap chips.'],['3 clear steps','1 Bank & card · 2 Billing cycle · 3 Preferences. Billing uses steppers and spells out the result: Bill on the 4th → pay by the 24th.'],['Live preview','The card at the top updates as you go.']],
 settings:['Starts with the person, not a list of toggles.',['Profile summary','Cards, on-time rate and streak give a small reason to come back.'],['Grouped','Reminders, Bill detection, Preferences, Data — each in its own rounded group.']]};
@@ -1246,7 +1504,7 @@ card:['Actions moved from the top bar to a bottom bar.',['Bottom bar','Log payme
 addcard:['Save is always under your thumb.',['Sticky bar','Add card / Save changes stays at the bottom while you scroll.'],['Bigger steppers','48 px minus/plus buttons.'],['Bank picker','Searchable bottom sheet with a Popular grid.']],
 bills:['The inbox shows its health and gives a way out of every state.',['Status','Listening, plus a Fix link to the set-up sheet.'],['Sections','Ready to add, Done (with Undo).'],['Bottom bar','Paste SMS and Skipped are one thumb away.']],
 settings:['Matches the app: profile card with stats, a sync card, then Reminders, Bill detection, Tools, Preferences, Data, About and Danger zone, and Sign out at the bottom.',['Sync','Status plus Sync now; works offline.'],['Reminders','Time, days before and utilization threshold open bottom sheets.'],['Bill detection','Set-up checklist, skipped messages.'],['About / Danger','Suggest a feature, update available, clear local data with a confirmation sheet.'],['Language','English / Hindi.']],
-spend:['Year and filter controls moved into the bottom bar.',['Filter sheet','Cards and months.']],
+spend:['Year chips on top, card filter in the app bar.',['Filter sheet','Choose which cards count.']],
 emi:['The result stays pinned while you move sliders.',['Sticky EMI','The monthly EMI stays at the top as you scroll through the sliders.'],['Options','Card picker, No-cost EMI and GST toggles.'],['Bottom bar','Full schedule and Foreclose open sheets.']]});
 
 Object.assign(NOTES,{wallet:['Cards you can read without opening them, and a wallet you can scan two ways.',['One control','Cards, List and Archived are one segmented control in the header. Archived opens its own screen.'],['Billing on the card','Glass strip: Statement, Due, Amount due. The bar colour is the cycle state: blue = bill arriving, amber = statement out, add the bill, white = due added, to pay, green = paid this cycle, red = overdue.'],['Add','A floating + at the bottom right adds a card.'],['Log payment','One full-width button. Tap the card itself for details; edit lives there.'],['List','Bank logo thumbnail, amount, days left, % used and statement → due. Sorted by urgency. Tap a row for details.'],['AMEX','The square AMEX mark gets its own size so it does not look cramped.'],['No counts here','Card count and total limit moved to the Dashboard.']]});
@@ -1265,6 +1523,12 @@ dues:['Matches the app: Upcoming / Paid tabs at the top, a bills-found shortcut 
  ['Paid: list','One rounded card per month. Each row leads with the date, then the bank, card and how you paid. The amount stays neutral, and a green tick says On time or amber says how many days late. Nothing is struck through or faded.'],
  ['Paid: details','Tap a payment to see when and how it was paid, with Mark unpaid.']]});
 
+Object.assign(NOTES,{emi:['Everything the app\'s EMI calculator does, in one scrolling page: the monthly EMI stays pinned while you change any input.',
+ ['Card','Pick one of your cards to take its statement day and grace period, or go Custom and type them. Same logic as the app.'],
+ ['Purchase','Amount, instant bank discount, interest, booking date, tenure (3 to 24 months) and processing fee. No-cost EMI and Credit card (18% GST) are switches.'],
+ ['Summary','A verdict on the real extra cost, a split of principal, interest and GST, the order summary, and the hidden fees that no-cost EMI does not waive. New: the verdict and the split bar.'],
+ ['Schedule','One row per month: statement and due dates, EMI, and a bar of principal / interest / GST with the balance left. The first EMI is marked when it is prorated for the days to the first due date.'],
+ ['Foreclose','Drag the closure date. Fee (3%), GST and the pro-rata interest debit or credit are worked out with the same rules as the app. New: a side-by-side of keep paying versus close now, and what you save or lose.']]});
 document.addEventListener('click',e=>{const t=e.target,p=t.closest('.phone');
  const rail=t.closest('[data-rail]');if(rail){cur=rail.dataset.rail;if(document.getElementById('stage').classList.contains('all'))setView(false);else renderMain();return}
  if(!p)return;
