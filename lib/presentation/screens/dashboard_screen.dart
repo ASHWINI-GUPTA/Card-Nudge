@@ -715,7 +715,9 @@ class _WalletFanState extends State<_WalletFan> {
 
   @override
   Widget build(BuildContext context) {
-    final faceHeight = (MediaQuery.sizeOf(context).width - 32) / 1.586;
+    final faceHeight = CreditCardFace.heightFor(
+      MediaQuery.sizeOf(context).width - 32,
+    );
     const step = 38.0;
     const curve = Cubic(0.2, 0.9, 0.2, 1);
     final cards = widget.cards;
@@ -728,9 +730,11 @@ class _WalletFanState extends State<_WalletFan> {
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) => setState(() => _pressed = false),
       onTapCancel: () => setState(() => _pressed = false),
-      child: SizedBox(
-        height: faceHeight + frontTop,
-        child: Stack(
+      child: Center(
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: CreditCardFace.maxWidth),
+          height: faceHeight + frontTop,
+          child: Stack(
           clipBehavior: Clip.none,
           children: [
             for (var i = n - 1; i >= 0; i--)
@@ -765,6 +769,7 @@ class _WalletFanState extends State<_WalletFan> {
                 ),
               ),
           ],
+          ),
         ),
       ),
     );

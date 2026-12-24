@@ -159,7 +159,7 @@ class _WalletCarouselState extends ConsumerState<WalletCarousel> {
     final width = MediaQuery.sizeOf(context).width;
     const fraction = 0.92;
     // A real card is ~1.586:1, so height follows the width.
-    final faceH = (width * fraction - 12) / 1.586;
+    final faceH = CreditCardFace.heightFor(width * fraction - 12);
 
     var overdueN = 0, weekN = 0;
     for (final card in cards) {
@@ -250,28 +250,33 @@ class _WalletCarouselState extends ConsumerState<WalletCarousel> {
                     scale: scale,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: CreditCardFace(
-                        card: card,
-                        bank: bankOf(card),
-                        height: faceH,
-                        pillLabel: st.days == null ? null : st.label,
-                        urgency: st.urgency,
-                        autoDebit: card.isAutoDebitEnabled,
-                        billing: _billingOf(card, money),
-                        onTap: () {
-                          if (i == _index) {
-                            NavigationService.navigateTo(
-                              context,
-                              CardDetailsScreen(card: card),
-                            );
-                          } else {
-                            _controller.animateToPage(
-                              i,
-                              duration: const Duration(milliseconds: 350),
-                              curve: AppMotion.standard,
-                            );
-                          }
-                        },
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: CreditCardFace.maxWidth,
+                        ),
+                        child: CreditCardFace(
+                          card: card,
+                          bank: bankOf(card),
+                          height: faceH,
+                          pillLabel: st.days == null ? null : st.label,
+                          urgency: st.urgency,
+                          autoDebit: card.isAutoDebitEnabled,
+                          billing: _billingOf(card, money),
+                          onTap: () {
+                            if (i == _index) {
+                              NavigationService.navigateTo(
+                                context,
+                                CardDetailsScreen(card: card),
+                              );
+                            } else {
+                              _controller.animateToPage(
+                                i,
+                                duration: const Duration(milliseconds: 350),
+                                curve: AppMotion.standard,
+                              );
+                            }
+                          },
+                        ),
                       ),
                     ),
                   ),

@@ -441,24 +441,31 @@ class _DetailsBody extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
       children: [
-        _TiltCard(
-          child: CreditCardFace(
-            card: card,
-            bank: bank,
-            height: (MediaQuery.sizeOf(context).width - 32) / 1.586,
-            pillLabel: days == null ? null : label,
-            urgency: urgency,
-            autoDebit: card.isAutoDebitEnabled,
-            billing: CardBilling(
-              statement: DateFormat('d MMM').format(start),
-              due: DateFormat('d MMM').format(end),
-              amount: next == null
-                  ? null
-                  : fmt.formatCurrency(next.dueAmount, decimalDigits: 0),
-              cycle: (days != null && days < 0) ? 1.0 : cycle,
-              state: cycleStateOf(
-                statement: start,
-                payments: [...upcoming, ...history],
+        LayoutBuilder(
+          builder: (context, box) => Center(
+            child: SizedBox(
+              width: CreditCardFace.maxWidth,
+              child: _TiltCard(
+                child: CreditCardFace(
+                  card: card,
+                  bank: bank,
+                  height: CreditCardFace.heightFor(box.maxWidth),
+                  pillLabel: days == null ? null : label,
+                  urgency: urgency,
+                  autoDebit: card.isAutoDebitEnabled,
+                  billing: CardBilling(
+                    statement: DateFormat('d MMM').format(start),
+                    due: DateFormat('d MMM').format(end),
+                    amount: next == null
+                        ? null
+                        : fmt.formatCurrency(next.dueAmount, decimalDigits: 0),
+                    cycle: (days != null && days < 0) ? 1.0 : cycle,
+                    state: cycleStateOf(
+                      statement: start,
+                      payments: [...upcoming, ...history],
+                    ),
+                  ),
+                ),
               ),
             ),
           ),

@@ -1,3 +1,4 @@
+import 'package:card_nudge/constants/popular_cards.dart';
 import 'package:card_nudge/data/enums/card_type.dart';
 import 'package:card_nudge/data/hive/models/bank_model.dart';
 import 'package:card_nudge/data/hive/models/credit_card_model.dart';
@@ -136,6 +137,13 @@ class CreditCardFace extends StatelessWidget {
     this.billing,
   });
 
+  /// Widest a face is drawn; wider screens (web, tablets) centre it.
+  static const maxWidth = 420.0;
+
+  /// Height of a face that fills [available] width, up to [maxWidth].
+  static double heightFor(double available) =>
+      (available < maxWidth ? available : maxWidth) / 1.586;
+
   final CreditCardModel card;
   final BankModel? bank;
 
@@ -159,8 +167,11 @@ class CreditCardFace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = bankColorOf(bank);
-    final dark = Color.lerp(base, Colors.black, 0.75)!;
+    // A well-known card wears its own colour, otherwise the bank's.
+    final style = findPopularCard(bank?.name, card.name);
+    final flat = style?.flat ?? false;
+    final base = style?.color ?? bankColorOf(bank);
+    final dark = flat ? base : Color.lerp(base, Colors.black, 0.75)!;
     final networkPath = card.cardType.logoPath;
 
     if (peek) {
@@ -255,7 +266,7 @@ class CreditCardFace extends StatelessWidget {
                             end: Alignment.bottomRight,
                             stops: const [0, 0.4],
                             colors: [
-                              Colors.white.withValues(alpha: 0.2),
+                              Colors.white.withValues(alpha: flat ? 0.08 : 0.2),
                               Colors.white.withValues(alpha: 0),
                             ],
                           ),
@@ -263,18 +274,19 @@ class CreditCardFace extends StatelessWidget {
                       ),
                     ),
                   ),
+                  const Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(painter: _FineLines()),
+                    ),
+                  ),
+                  // Upper right, clear of the network logo and billing strip.
                   Positioned(
-                    right: -70,
-                    bottom: -90,
-                    child: Container(
-                      width: 220,
-                      height: 220,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.07),
-                          width: 30,
-                        ),
+                    right: 18,
+                    top: 18,
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        size: const Size(128, 92),
+                        painter: _Origami(origamiIndexFor(card)),
                       ),
                     ),
                   ),
@@ -352,18 +364,13 @@ class CreditCardFace extends StatelessWidget {
                               if (!compact)
                                 Row(
                                   children: [
-                                    const _Chip(),
-                                    const SizedBox(width: 10),
-                                    const Icon(
-                                      Icons.contactless_outlined,
-                                      color: Colors.white70,
-                                      size: 22,
-                                    ),
-                                    const Spacer(),
-                                    if (networkPath.isNotEmpty)
-                                      _NetworkMark(card.cardType),
+                                    _Chip(silver: style?.silverChip ?? false),
+                                    const SizedBox(width: 14),
+                                    const _Contactless(),
                                   ],
                                 ),
+                              // Chip mid-card, number and network at the foot.
+                              if (!compact) const Spacer(),
                               SizedBox(height: compact ? 0 : (tight ? 4 : 10)),
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -371,7 +378,7 @@ class CreditCardFace extends StatelessWidget {
                                   Expanded(
                                     child: _CardNumber(last4: card.last4Digits),
                                   ),
-                                  if (compact && networkPath.isNotEmpty)
+                                  if (networkPath.isNotEmpty)
                                     _NetworkMark(card.cardType),
                                 ],
                               ),
@@ -467,61 +474,242 @@ class _FacePill extends StatelessWidget {
   }
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip();
+/// Hairline rings spreading from below the bottom-right corner, like the
+/// engraved pattern on a real card.
+class _FineLines extends CustomPainter {
+  const _FineLines();
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 40,
-      height: 30,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(7),
-        gradient: const LinearGradient(
-          colors: [Color(0xFFF6DC8C), Color(0xFFC9A24B), Color(0xFFF0D27A)],
-          stops: [0, 0.55, 1],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        border: Border.all(color: const Color(0x735A3C00)),
-      ),
-      child: CustomPaint(painter: _ChipLines()),
-    );
-  }
-}
-
-class _ChipLines extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final p =
         Paint()
-          ..color = const Color(0x665A3C00)
+          ..color = Colors.white.withValues(alpha: 0.05)
           ..strokeWidth = 1
           ..style = PaintingStyle.stroke;
-    canvas.drawLine(
-      Offset(0, size.height * .33),
-      Offset(size.width, size.height * .33),
-      p,
-    );
-    canvas.drawLine(
-      Offset(0, size.height * .67),
-      Offset(size.width, size.height * .67),
-      p,
-    );
-    canvas.drawLine(
-      Offset(size.width * .36, 0),
-      Offset(size.width * .36, size.height),
-      p,
-    );
-    canvas.drawLine(
-      Offset(size.width * .64, 0),
-      Offset(size.width * .64, size.height),
-      p,
-    );
+    final centre = Offset(size.width * 0.85, size.height * 1.2);
+    // Far enough to reach the opposite (top-left) corner.
+    final reach = centre.distance;
+    for (var r = 7.0; r < reach; r += 7) {
+      canvas.drawCircle(centre, r, p);
+    }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(_FineLines oldDelegate) => false;
+}
+
+int _cardSeed(CreditCardModel card) =>
+    // Not `String.hashCode`, which may change between runs.
+    '${card.name.trim().toLowerCase()}|${card.last4Digits}'.codeUnits.fold(
+      7,
+      (h, unit) => (h * 31 + unit) % 100003,
+    );
+
+/// Faint folded-paper figures. Each facet gets its own shade of white, as if
+/// light caught the folds differently. (shade, corners) on a 100 x 72 sheet,
+/// painted back to front.
+const _origami = <List<(double, List<(double, double)>)>>[
+  // crane
+  [
+    (0.045, [(44, 47), (60, 47), (70, 2)]),
+    (0.070, [(70, 2), (60, 47), (66, 34)]),
+    (0.060, [(58, 47), (99, 14), (52, 58)]),
+    (0.035, [(52, 58), (99, 14), (46, 64)]),
+    (0.075, [(38, 47), (10, 17), (44, 59)]),
+    (0.040, [(10, 17), (48, 62), (44, 59)]),
+    (0.090, [(10, 17), (17, 21), (0, 30)]),
+    (0.090, [(32, 47), (24, 4), (50, 47)]),
+    (0.055, [(24, 4), (64, 47), (50, 47)]),
+    (0.035, [(32, 47), (50, 47), (48, 70)]),
+    (0.065, [(50, 47), (64, 47), (48, 70)]),
+  ],
+  // boat
+  [
+    (0.045, [(50, 4), (22, 44), (50, 44)]),
+    (0.080, [(50, 4), (50, 44), (78, 44)]),
+    (0.070, [(2, 36), (22, 44), (30, 66)]),
+    (0.035, [(22, 44), (50, 44), (30, 66)]),
+    (0.055, [(50, 44), (30, 66), (70, 66)]),
+    (0.040, [(50, 44), (70, 66), (78, 44)]),
+    (0.075, [(98, 36), (78, 44), (70, 66)]),
+  ],
+  // plane
+  [
+    (0.080, [(2, 34), (98, 4), (40, 44)]),
+    (0.045, [(40, 44), (98, 4), (62, 68)]),
+    (0.030, [(40, 44), (46, 62), (98, 4)]),
+    (0.065, [(40, 44), (46, 62), (30, 54)]),
+  ],
+  // butterfly
+  [
+    (0.075, [(50, 34), (6, 4), (18, 36)]),
+    (0.040, [(50, 34), (18, 36), (6, 4)]),
+    (0.055, [(50, 34), (18, 36), (12, 66)]),
+    (0.035, [(50, 34), (12, 66), (42, 58)]),
+    (0.050, [(50, 34), (94, 4), (82, 36)]),
+    (0.080, [(50, 34), (82, 36), (88, 66)]),
+    (0.040, [(50, 34), (88, 66), (58, 58)]),
+    (0.090, [(48, 18), (52, 18), (50, 56)]),
+  ],
+  // fox
+  [
+    (0.075, [(12, 4), (38, 22), (16, 36)]),
+    (0.045, [(88, 4), (62, 22), (84, 36)]),
+    (0.055, [(16, 36), (38, 22), (50, 40)]),
+    (0.035, [(84, 36), (62, 22), (50, 40)]),
+    (0.065, [(38, 22), (62, 22), (50, 40)]),
+    (0.085, [(16, 36), (50, 40), (50, 68)]),
+    (0.045, [(84, 36), (50, 40), (50, 68)]),
+  ],
+  // fish
+  [
+    (0.070, [(6, 36), (40, 10), (46, 36)]),
+    (0.040, [(6, 36), (46, 36), (40, 62)]),
+    (0.055, [(40, 10), (72, 36), (46, 36)]),
+    (0.080, [(40, 62), (46, 36), (72, 36)]),
+    (0.060, [(72, 36), (96, 14), (86, 36)]),
+    (0.035, [(72, 36), (86, 36), (96, 58)]),
+    (0.090, [(18, 32), (24, 28), (24, 36)]),
+  ],
+];
+
+/// Which figure a card wears. It looks random, but the same card always gets
+/// the same one.
+int origamiIndexFor(CreditCardModel card) =>
+    _cardSeed(card) % _origami.length;
+
+class _Origami extends CustomPainter {
+  const _Origami(this.index);
+  final int index;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sx = size.width / 100, sy = size.height / 72;
+    final crease =
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.07)
+          ..strokeWidth = 0.8
+          ..style = PaintingStyle.stroke;
+    for (final (shade, corners) in _origami[index]) {
+      final path =
+          Path()..addPolygon([
+            for (final (x, y) in corners) Offset(x * sx, y * sy),
+          ], true);
+      canvas.drawPath(
+        path,
+        Paint()..color = Colors.white.withValues(alpha: shade),
+      );
+      canvas.drawPath(path, crease);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Origami oldDelegate) => oldDelegate.index != index;
+}
+
+/// An EMV chip: a metal plate with its contact pads cut into it.
+class _Chip extends StatelessWidget {
+  const _Chip({required this.silver});
+  final bool silver;
+
+  @override
+  Widget build(BuildContext context) {
+    final metal =
+        silver
+            ? const [Color(0xFFF1F2F4), Color(0xFFA9ADB3), Color(0xFFDADCE0)]
+            : const [Color(0xFFF8E3A0), Color(0xFFC29A45), Color(0xFFEFD079)];
+    return Container(
+      width: 42,
+      height: 32,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(6),
+        gradient: LinearGradient(
+          colors: metal,
+          stops: const [0, 0.55, 1],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: CustomPaint(
+        painter: _ChipContacts(
+          silver ? const Color(0xFF4A4D52) : const Color(0xFF6B4A0C),
+        ),
+      ),
+    );
+  }
+}
+
+class _ChipContacts extends CustomPainter {
+  const _ChipContacts(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p =
+        Paint()
+          ..color = color.withValues(alpha: 0.75)
+          ..strokeWidth = 1
+          ..style = PaintingStyle.stroke;
+    final w = size.width, h = size.height;
+    // The centre pad, then the lines separating the six outer contacts.
+    final centre = RRect.fromLTRBR(
+      w * .33,
+      h * .2,
+      w * .67,
+      h * .8,
+      const Radius.circular(5),
+    );
+    canvas.drawRRect(centre, p);
+    canvas.drawLine(Offset(w * .5, 0), Offset(w * .5, h * .2), p);
+    canvas.drawLine(Offset(w * .5, h * .8), Offset(w * .5, h), p);
+    for (final y in [h * .36, h * .64]) {
+      canvas.drawLine(Offset(0, y), Offset(w * .33, y), p);
+      canvas.drawLine(Offset(w * .67, y), Offset(w, y), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ChipContacts oldDelegate) => oldDelegate.color != color;
+}
+
+/// The contactless mark: four widening waves.
+class _Contactless extends StatelessWidget {
+  const _Contactless();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(
+    width: 20,
+    height: 26,
+    child: CustomPaint(painter: _Waves()),
+  );
+}
+
+class _Waves extends CustomPainter {
+  const _Waves();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p =
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.85)
+          ..strokeWidth = 2.2
+          ..strokeCap = StrokeCap.round
+          ..style = PaintingStyle.stroke;
+    // Arcs share a centre left of the box, so they fan out to the right.
+    final centre = Offset(-4, size.height / 2);
+    for (var i = 0; i < 4; i++) {
+      canvas.drawArc(
+        Rect.fromCircle(center: centre, radius: 8.0 + i * 5),
+        -0.62,
+        1.24,
+        false,
+        p,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Waves oldDelegate) => false;
 }
 
 class _CardNumber extends StatelessWidget {
