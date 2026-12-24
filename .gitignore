@@ -68,3 +68,6 @@ pubspec.yaml.bak
 .agents/
 .claude/
 .gemini/
+
+# Kotlin build cache
+/android/.kotlin/
