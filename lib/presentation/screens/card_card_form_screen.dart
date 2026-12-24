@@ -7,6 +7,7 @@ import 'package:flutter_svg/svg.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../../constants/popular_cards.dart';
 import '../../data/enums/card_type.dart';
 import '../../data/hive/models/bank_model.dart';
 import '../../data/hive/models/credit_card_model.dart';
@@ -32,6 +33,7 @@ class _CreditCardFormScreenState extends ConsumerState<CreditCardFormScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _cardNameController;
   late final TextEditingController _bankNameController;
+  final _cardNameFocus = FocusNode();
   late final TextEditingController _cardTypeController;
   late final TextEditingController _last4DigitsController;
   late final TextEditingController _limitController;
@@ -272,12 +274,105 @@ class _CreditCardFormScreenState extends ConsumerState<CreditCardFormScreen> {
   @override
   void dispose() {
     _cardNameController.dispose();
+    _cardNameFocus.dispose();
     _bankNameController.dispose();
     _cardTypeController.dispose();
     _last4DigitsController.dispose();
     _limitController.dispose();
     _gracePeriodController.dispose();
     super.dispose();
+  }
+
+  void _selectBank(BankModel b) {
+    _selectedBank = {
+      'id': b.id,
+      'label': b.name,
+      'iconPath': b.logoPath ?? '',
+    };
+    _bankNameController.text = b.name;
+  }
+
+  /// Fills the network, and the bank if none was chosen yet.
+  void _applySuggestion(PopularCard card, List<BankModel> banks) {
+    if (_selectedBank == null) {
+      final match =
+          banks
+              .where((b) => findPopularCard(b.name, card.name) == card)
+              .firstOrNull;
+      if (match != null) _selectBank(match);
+    }
+    _setNetwork(card.network);
+  }
+
+  Widget _cardNameField(BuildContext context, List<BankModel> banks) {
+    return LayoutBuilder(
+      builder:
+          (context, box) => RawAutocomplete<PopularCard>(
+            textEditingController: _cardNameController,
+            focusNode: _cardNameFocus,
+            displayStringForOption: (c) => c.name,
+            optionsBuilder:
+                (value) => suggestPopularCards(
+                  _selectedBank?['label'],
+                  value.text,
+                ),
+            onSelected: (c) => _applySuggestion(c, banks),
+            fieldViewBuilder:
+                (context, controller, focusNode, onSubmitted) => TextFormField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(
+                    labelText: context.l10n.cardNameLabel,
+                    hintText: 'e.g. Millennia',
+                  ),
+                  onChanged: (_) => setState(() {}),
+                  onFieldSubmitted: (_) => onSubmitted(),
+                  validator:
+                      (v) =>
+                          v == null || v.trim().isEmpty
+                              ? context.l10n.validationRequired
+                              : null,
+                ),
+            optionsViewBuilder:
+                (context, onSelected, options) => Align(
+                  alignment: Alignment.topLeft,
+                  child: Material(
+                    elevation: 4,
+                    borderRadius: BorderRadius.circular(16),
+                    clipBehavior: Clip.antiAlias,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: box.maxWidth,
+                        maxHeight: 240,
+                      ),
+                      child: ListView(
+                        padding: EdgeInsets.zero,
+                        shrinkWrap: true,
+                        children: [
+                          for (final c in options)
+                            ListTile(
+                              leading: Container(
+                                width: 40,
+                                height: 26,
+                                decoration: BoxDecoration(
+                                  color: c.color,
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                              ),
+                              title: Text(c.name),
+                              subtitle: Text(
+                                '${c.bank.toUpperCase()} · ${c.network.name}',
+                              ),
+                              onTap: () => onSelected(c),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+          ),
+    );
   }
 
   void _setNetwork(CardType type) {
@@ -390,14 +485,7 @@ class _CreditCardFormScreenState extends ConsumerState<CreditCardFormScreen> {
                                   );
                                   if (id == null) return;
                                   final b = banks.firstWhere((x) => x.id == id);
-                                  setState(() {
-                                    _selectedBank = {
-                                      'id': b.id,
-                                      'label': b.name,
-                                      'iconPath': b.logoPath ?? '',
-                                    };
-                                    _bankNameController.text = b.name;
-                                  });
+                                  setState(() => _selectBank(b));
                                   state.didChange(id);
                                 },
                         child: Container(
@@ -463,20 +551,7 @@ class _CreditCardFormScreenState extends ConsumerState<CreditCardFormScreen> {
                   ),
             ),
             const SizedBox(height: 12),
-            TextFormField(
-              controller: _cardNameController,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                labelText: context.l10n.cardNameLabel,
-                hintText: 'e.g. Millennia',
-              ),
-              onChanged: (_) => setState(() {}),
-              validator:
-                  (v) =>
-                      v == null || v.trim().isEmpty
-                          ? context.l10n.validationRequired
-                          : null,
-            ),
+            _cardNameField(context, banks),
             const SizedBox(height: 12),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
